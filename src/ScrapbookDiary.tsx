@@ -22,7 +22,7 @@ function DiaryPhoto({src, caption, onPreview}: {src?: string; caption: string; o
 
 export function ScrapbookDiary({theme, moments, urls, date = diaryDate(), onPreview}: Props) {
   const design = scrapbookThemes[theme];
-  // Short pages keep large collections responsive and avoid a single huge canvas on phones.
+  // 生活手帐保留照片和视频；图片按原始比例展示，不裁切。
   const pages = Array.from({length: Math.ceil(moments.length / 6)}, (_, i) => moments.slice(i * 6, i * 6 + 6));
   return <div className={`scrapbook scrapbook-${theme}`}>
     <header className="scrapbook-heading"><span>{design.subtitle}</span><div className="scrapbook-dateline"><time dateTime={date}>{date.replace(/-/g, ' / ')}</time><span aria-hidden="true">✳</span></div><h2>{design.title}</h2><p>{design.note}</p></header>

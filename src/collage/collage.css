@@ -1,0 +1,369 @@
+/**
+ * 生活拼贴功能样式（第二版）
+ * 复用项目现有主题变量（米白底 #f7f4ed / 橙红 #ff6947 / 边框 #e8dfd1），
+ * 仅在原有 .sheet / .panel / .btn / .tab 体系上做增量扩展。
+ */
+
+/* 共同日记卡片头部的入口按钮 */
+.diary-head-actions { display: flex; align-items: center; gap: 8px; }
+.collage-entry {
+  background: #fff;
+  color: #ff6947;
+  border: 1px solid #ffd9c7;
+  white-space: nowrap;
+}
+.collage-entry:hover { background: #fff6ef; }
+
+/* 弹窗：拼贴面板更宽，容纳多列模板卡片 */
+.collage-sheet { align-items: center; }
+.collage-panel { max-width: 760px; border-radius: 22px; max-height: 92dvh; }
+
+/* 区块小标题 */
+.collage-section-title {
+  margin: 16px 0 8px;
+  font-weight: 800;
+  font-size: 14px;
+  color: #242321;
+}
+
+/* 分类筛选条 */
+.collage-filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 10px;
+}
+.collage-filters .tab { flex: none; }
+
+/* 模板卡片网格（预览图为 9:16 竖屏） */
+.collage-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.collage-card {
+  border: 2px solid #e8dfd1;
+  border-radius: 14px;
+  background: #fff;
+  padding: 7px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.collage-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px #4c362414; }
+.collage-card.selected {
+  border-color: var(--tpl-color, #ff6947);
+  box-shadow: 0 0 0 2px var(--tpl-color, #ff6947);
+}
+.collage-card-preview { position: relative; }
+.collage-check {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  background: var(--tpl-color, #ff6947);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px #0003;
+}
+.collage-card-info { padding: 7px 1px 2px; }
+.collage-card-info strong { display: block; font-size: 11px; margin-bottom: 2px; line-height: 1.3; }
+.collage-card-info span { display: none; } /* 卡片较窄，描述在 title 属性看不到时靠名称识别 */
+
+/* 照片数量布局选择器 */
+.collage-layouts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.collage-layout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid #e8dfd1;
+  border-radius: 13px;
+  background: #fff;
+  padding: 8px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition: border-color .15s, background .15s;
+}
+.collage-layout.active { border-color: #ff6947; background: #fff6ef; }
+.collage-layout-count {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #f4ede3;
+  color: #8a7a63;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+}
+.collage-layout.active .collage-layout-count { background: #ff6947; color: #fff; }
+.collage-layout-text { min-width: 0; }
+.collage-layout-text b { display: block; font-size: 12px; }
+.collage-layout-text small { display: block; font-size: 10px; color: #817b70; line-height: 1.3; }
+
+/* 布局示意：竖屏 9:16 迷你框 */
+.collage-layout-demo {
+  position: relative;
+  width: 76px;
+  height: 135px;
+  margin: 12px auto 4px;
+  border: 2px dashed #d8cdbd;
+  border-radius: 10px;
+  background: #fffdf8;
+}
+.demo-photo {
+  position: absolute;
+  background: linear-gradient(135deg,#f0a97b,#8ec5d6);
+  border: 1px solid #fff;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  font-size: 8px;
+  color: #fff;
+  box-shadow: 0 1px 3px #0002;
+}
+/* 2 张：下半部分并排 */
+.demo-2 { width: 28px; height: 38px; bottom: 18px; }
+.demo-2:nth-child(1) { left: 6px; }
+.demo-2:nth-child(2) { right: 6px; }
+/* 3 张：上左/中右/底左 */
+.demo-3 { width: 28px; height: 36px; }
+.demo-3:nth-child(1) { left: 6px; top: 8px; }
+.demo-3:nth-child(2) { right: 6px; top: 48px; }
+.demo-3:nth-child(3) { left: 6px; bottom: 8px; }
+/* 4 张：2×2 */
+.demo-4 { width: 28px; height: 50px; }
+.demo-4:nth-child(1) { left: 6px; top: 10px; }
+.demo-4:nth-child(2) { right: 6px; top: 10px; }
+.demo-4:nth-child(3) { left: 6px; bottom: 10px; }
+.demo-4:nth-child(4) { right: 6px; bottom: 10px; }
+/* 5 张：左侧三张 + 右侧两张 */
+.demo-5 { width: 24px; height: 34px; }
+.demo-5:nth-child(1) { left: 5px; top: 8px; }
+.demo-5:nth-child(2) { left: 5px; top: 50px; }
+.demo-5:nth-child(3) { left: 5px; bottom: 8px; }
+.demo-5:nth-child(4) { right: 5px; top: 24px; height: 42px; }
+.demo-5:nth-child(5) { right: 5px; bottom: 16px; height: 42px; }
+
+/* 上传区 */
+.collage-upload { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.collage-drop {
+  flex: 1 1 180px;
+  min-height: 70px;
+  border: 2px dashed #d8cdbd;
+  border-radius: 14px;
+  background: #fff;
+  color: #817b70;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 12px;
+  transition: border-color .15s, background .15s;
+}
+.collage-drop:hover { border-color: #ff6947; background: #fff8f4; }
+.collage-upload > .btn { align-self: center; }
+
+/* 已选照片缩略图 */
+.collage-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.collage-thumb { position: relative; aspect-ratio: 1; }
+.collage-thumb img {
+  width: 100%; height: 100%; object-fit: cover;
+  border-radius: 10px; border: 1px solid #e8dfd1;
+}
+.collage-thumb.overflow { opacity: .4; }
+.thumb-index {
+  position: absolute; left: 3px; top: 3px;
+  width: 17px; height: 17px; border-radius: 50%;
+  background: #ff6947; color: #fff;
+  font-size: 10px; font-weight: 800;
+  display: grid; place-items: center;
+}
+.collage-thumb button {
+  position: absolute; right: -4px; top: -4px;
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 0; background: #242321; color: #fff;
+  font-size: 14px; line-height: 1; cursor: pointer;
+}
+
+/* 复制提示词链接 */
+.collage-prompt-link {
+  margin-top: 8px; background: none; border: 0;
+  color: #ff6947; font: inherit; font-size: 12px; font-weight: 700;
+  cursor: pointer; padding: 4px 0;
+}
+.collage-prompt-link:hover { text-decoration: underline; }
+
+/* 提示信息 */
+.collage-notice {
+  margin: 10px 0 0; padding: 8px 10px;
+  background: #fff6ef; border: 1px solid #ffd9c7;
+  border-radius: 10px; color: #a4552f;
+  font-size: 12px; line-height: 1.5;
+}
+
+/* 生成按钮区 */
+.collage-actions { display: flex; gap: 8px; margin-top: 16px; }
+.collage-actions .btn { flex: 1; }
+
+/* 结果预览层（竖屏图，限高展示） */
+.collage-result { z-index: 6; }
+.collage-result-img {
+  width: auto;
+  max-width: 100%;
+  max-height: 62dvh;
+  object-fit: contain;
+  border-radius: 14px;
+  border: 1px solid #e8dfd1;
+  background: #fff;
+  margin: 8px 0;
+}
+
+/* 移动端适配 */
+@media (max-width: 600px) {
+  .collage-grid { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .collage-card { padding: 5px; }
+  .collage-layouts { grid-template-columns: 1fr 1fr; }
+  .collage-panel { border-radius: 18px 18px 0 0; max-height: 94dvh; }
+}
+@media (max-width: 400px) {
+  .collage-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ============================================================
+   生活拼贴 —— 内联设置条（挂在「共同日记」tabs 下方，非弹窗）
+   ============================================================ */
+
+/* 整体：左侧设置区 + 右侧模板小框，响应式两列 */
+.collage-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 14px;
+  margin: 4px 0 12px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #e8dfd1;
+  border-radius: 16px;
+}
+.collage-settings-main { min-width: 0; }
+.collage-settings-main > b { display: block; font-size: 14px; margin-bottom: 8px; }
+
+/* 风格按钮网格：14 种风格自适应排布 */
+.collage-style-label { font-size: 12px; margin: 2px 0 6px; }
+.collage-style-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 2px 2px 4px 0;
+}
+.collage-style-btn {
+  border: 1px solid #e8dfd1;
+  background: #fffdf8;
+  border-radius: 9px;
+  padding: 7px 5px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.25;
+  cursor: pointer;
+  color: #242321;
+  transition: border-color .15s, background .15s;
+}
+.collage-style-btn:hover { border-color: #ffb699; background: #fff6ef; }
+.collage-style-btn.active {
+  background: #ff6947;
+  border-color: #ff6947;
+  color: #fff;
+  font-weight: 700;
+}
+.collage-style-desc { font-size: 11px; margin: 7px 0 8px; }
+
+/* 今日照片提示 */
+.collage-photo-info { font-size: 12px; margin-bottom: 4px; }
+.collage-photo-info b { color: #ff6947; }
+
+/* 动态排版说明（小字，不抢视觉） */
+.collage-hint { font-size: 11px; line-height: 1.5; margin: 0 0 10px; }
+.collage-photo-info .collage-hint { margin: 0 0 0 4px; }
+
+/* 生成按钮 */
+.collage-generate { width: 100%; }
+
+/* 错误提示 */
+.collage-error {
+  margin-top: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: #b64c3e;
+  background: #fff0ec;
+  border: 1px solid #ffd0c6;
+  border-radius: 10px;
+}
+
+/* 右侧模板预览小框（9:16 竖版） */
+.collage-preview-box {
+  border: 1px solid #e8dfd1;
+  border-radius: 12px;
+  padding: 8px;
+  background: #fffdf8;
+  align-self: start;
+}
+.collage-preview-title { font-size: 11px; margin-bottom: 6px; }
+.collage-preview-box img {
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  display: block;
+  border-radius: 8px;
+  background: #f0e9de;
+}
+.collage-preview-foot { font-size: 10px; margin-top: 6px; text-align: center; }
+
+/* 生成结果大图预览 */
+.collage-result-panel { max-width: 520px; border-radius: 20px; }
+.collage-result-img {
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  display: block;
+  border-radius: 12px;
+  margin: 8px 0;
+}
+.collage-result-actions { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.collage-result-foot { font-size: 11px; text-align: center; margin-top: 8px; }
+
+/* 窄屏：预览框移到设置区下方，横向排布 */
+@media (max-width: 500px) {
+  .collage-settings { grid-template-columns: 1fr; }
+  .collage-preview-box { max-width: 160px; margin: 0 auto; }
+}
+
+
+/* 照片选择器：最多 4 张 */
+.collage-picker { margin: 8px 0 4px; }
+.collage-picker-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+.collage-picker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: 260px; overflow: auto; padding: 2px; }
+.collage-pick { position: relative; border: 2px solid transparent; border-radius: 8px; padding: 0; background: none; cursor: pointer; overflow: hidden; }
+.collage-pick img { width: 100%; height: 86px; object-fit: cover; display: block; border-radius: 6px; }
+.collage-pick span { display: block; font-size: 11px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.collage-pick.active { border-color: #111; box-shadow: 0 0 0 2px #ffd23f; }
+.collage-pick.active::after { content: '✓'; position: absolute; top: 4px; right: 6px; color: #fff; background: #111; border-radius: 50%; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 12px; }

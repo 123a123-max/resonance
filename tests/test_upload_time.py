@@ -40,17 +40,20 @@ class UploadTimeTests(unittest.TestCase):
         self.assertEqual(self.api.utc_timestamp(datetime(2026, 11, 21, 4, 57)), '2026-11-21T04:57:00Z')
 
     def test_upload_and_list_return_the_same_timezone(self):
-        group = self.api.create_group(self.api.GroupCreate(name='隔离测试'))
+        db = self.api.SessionLocal()
+        group = self.api.create_group(self.api.GroupCreate(name='隔离测试'), db)
         upload = UploadFile(file=io.BytesIO(b'test-image'), filename='test.jpg', headers=Headers({'content-type': 'image/jpeg'}))
-        result = self.api.upload_moment(group['id'], group['owner_member_id'], '时区回归', upload, None)
+        result = self.api.upload_moment(group_id=group['id'], db=db, member_id=group['owner_member_id'], caption='时区回归', file=upload, duration=None)
         self.assertTrue(result['created_at'].endswith('Z'))
         self.assertEqual(result['day'], str(self.api.diary_day()))
-        listed = self.api.list_moments(group['id'], None)
+        listed = self.api.list_moments(group['id'], db, None)
         self.assertEqual(listed[0]['created_at'], result['created_at'])
         self.assertEqual(listed[0]['caption'], '时区回归')
+        db.close()
 
     def test_heic_upload_is_served_as_a_resized_jpeg(self):
-        group = self.api.create_group(self.api.GroupCreate(name='HEIC 测试'))
+        db = self.api.SessionLocal()
+        group = self.api.create_group(self.api.GroupCreate(name='HEIC 测试'), db)
         with io.BytesIO() as payload, Image.new('RGB', (1800, 100), '#b47985') as sample:
             sample.save(payload, format='HEIF')
             payload.seek(0)
@@ -59,7 +62,8 @@ class UploadTimeTests(unittest.TestCase):
                 filename='camera.HEIC',
                 headers=Headers({'content-type': 'image/heic'}),
             )
-            result = self.api.upload_moment(group['id'], group['owner_member_id'], '', upload, None)
+            result = self.api.upload_moment(group_id=group['id'], db=db, member_id=group['owner_member_id'], caption='', file=upload, duration=None)
+            db.close()
 
         filename = Path(result['media_url']).name
         self.assertEqual(Path(filename).suffix, '.jpg')

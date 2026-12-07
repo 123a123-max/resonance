@@ -5,7 +5,7 @@
 .remove-member{border:0;background:transparent;color:#b06452;font-size:11px;cursor:pointer;margin-top:3px}.remove-member:hover{text-decoration:underline}
 .removed-page{padding-top:18vh}.removed-page .hero{max-width:620px;margin:0 auto;text-align:center}.removed-page .hero p{margin-bottom:24px}
 .avatar-editable{cursor:pointer}.avatar-editable:hover{outline:3px solid #ff694755}.avatar-palette{justify-content:center;max-height:220px;overflow:auto}
-.diary-actions{display:flex;gap:8px;margin-top:12px}.diary-actions .btn{flex:1 1 0;min-width:0;font-size:13px;padding:11px 5px;white-space:nowrap}.archive-list{display:grid;gap:8px;margin-top:12px}.archive-row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e8dfd1;border-radius:13px;padding:10px 12px}
+.diary-actions{display:flex;gap:8px;margin-top:12px}.diary-actions .btn{flex:1}.archive-list{display:grid;gap:8px;margin-top:12px}.archive-row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e8dfd1;border-radius:13px;padding:10px 12px}
 .archive-preview{display:grid;gap:10px;margin-top:12px}.archive-preview .moment{background:#fff}
 .archive-tile img,.archive-tile video{width:100%;height:100%;object-fit:cover}.archive-tile{min-height:150px}.archive-tile small{background:#fff9;padding:3px 6px;border-radius:6px}
 .archive-actions{display:flex;gap:6px}.danger{color:#b64c3e!important}
@@ -48,19 +48,18 @@
 .panel{overscroll-behavior:contain;max-height:90dvh}.thumb img{image-rendering:auto}.previewable{cursor:zoom-in}
 @media(max-width:600px){.video-pick-row{flex-wrap:wrap}.video-pick-row>span:last-child{display:flex;gap:4px;flex-wrap:wrap}.member-columns{max-width:100%;overflow-x:auto}.media-preview img{width:100%;height:auto;max-height:70dvh;object-fit:contain}.assign-list img,.video-picker img{max-width:100%}.panel{width:100%;min-width:0}.head{flex-wrap:wrap}}
 
-/* ===== 共同日记：照片按原始比例完整显示，相框自适应图片高度（不裁剪） ===== */
-.timeline-preview .timeline-media{width:100%;height:auto}
-.timeline-preview .timeline-media img,.timeline-preview .timeline-media video{width:100%;height:auto;object-fit:contain;background:#f2ebe0;display:block}
-.member-columns .member-card img,.member-columns .member-card video{width:100%;height:auto;object-fit:contain;background:#f2ebe0;display:block}
-.postcard-preview article img,.postcard-preview article video{width:100%;height:auto;max-height:none;object-fit:contain;background:#f6eee2;display:block}
-.unified-slide-card img,.unified-slide-card video{width:auto;max-width:100%;height:auto;max-height:78vh;object-fit:contain;margin:0 auto;background:#111;display:block}
-.unified-slideshow.slide-large .unified-slide-card img,.unified-slideshow.slide-large .unified-slide-card video{height:auto;max-height:84vh}
-.unified-slideshow.slide-full .unified-slide-card img,.unified-slideshow.slide-full .unified-slide-card video{height:auto;max-height:88vh}
-.slide-card img,.slide-card video{width:auto;max-width:100%;height:auto;max-height:68vh;object-fit:contain;margin:0 auto;display:block}
-.tile img,.tile video{width:100%;height:auto;object-fit:contain;display:block}
-.archive-tile img,.archive-tile video{height:auto;object-fit:contain}
+/* 视频片段选择 */
+.trim-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.trim-row b{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trim-row input[type=range]{flex:1;accent-color:#242321}
+.trim-row span{white-space:nowrap;color:#6b6459;font-variant-numeric:tabular-nums}
 
-/* ===== 制作视频面板 ===== */
+/* 三个制作按钮：同排、按屏宽调字号 */
+.diary-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:nowrap}
+.diary-actions .btn{flex:1;white-space:nowrap;font-size:13px;padding:10px 6px;min-width:0}
+@media(max-width:380px){.diary-actions .btn{font-size:12px;padding:9px 4px}}
+
+/* 制作视频面板 */
 .plogv-panel{max-width:640px}
 .plogv-section{margin-top:14px;display:grid;gap:8px}
 .plogv-section>b{font-size:14px}
@@ -85,4 +84,3 @@
 .plogv-error{color:#b00020;font-size:13px;margin:8px 0 0}
 .plogv-result{display:grid;gap:8px;margin-top:12px}
 .plogv-preview{max-height:60vh;max-width:100%;width:auto;margin:auto;border-radius:12px;background:#000;display:block}
-@media(max-width:380px){.diary-actions .btn{font-size:12px;padding:10px 3px}}
