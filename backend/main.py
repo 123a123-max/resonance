@@ -1,19 +1,14 @@
 from datetime import datetime, date, timezone, timedelta
-from io import BytesIO
 import os, hashlib
 from pathlib import Path
 import secrets, shutil, json
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, ImageOps, UnidentifiedImageError
-from pillow_heif import register_heif_opener
 from pydantic import BaseModel
-from sqlalchemy import create_engine, String, Integer, DateTime, Date, Text, ForeignKey, text
+from sqlalchemy import create_engine, String, Integer, DateTime, Date, Text, ForeignKey, Float, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 from sqlalchemy.pool import NullPool
-
-register_heif_opener(thumbnails=False)
 
 # Diary dates use Beijing time even when the hosting server uses UTC.
 DIARY_TIMEZONE = timezone(timedelta(hours=8))
@@ -70,6 +65,7 @@ class Moment(Base):
     media_url: Mapped[str] = mapped_column(String(300))
     caption: Mapped[str] = mapped_column(Text, default='')
     duration: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    trim_start: Mapped[float] = mapped_column(Float, default=0.0)
     day: Mapped[date] = mapped_column(Date, default=diary_day)
     withdrawn: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
@@ -80,6 +76,8 @@ try:
         cols=[row[1] for row in conn.execute(text('PRAGMA table_info(members)'))]
         if 'avatar' not in cols: conn.execute(text('ALTER TABLE members ADD COLUMN avatar TEXT'))
         if 'recovery_hash' not in cols: conn.execute(text('ALTER TABLE members ADD COLUMN recovery_hash VARCHAR(64)'))
+        mcols=[row[1] for row in conn.execute(text('PRAGMA table_info(moments)'))]
+        if 'trim_start' not in mcols: conn.execute(text('ALTER TABLE moments ADD COLUMN trim_start FLOAT DEFAULT 0'))
 except Exception:
     pass
 with engine.begin() as conn:
@@ -139,11 +137,6 @@ def empty_archive_trash(group_id: int, requester_id: int):
 
 @app.get('/api/health')
 def health(): return {'ok': True}
-
-@app.get('/api/lan-invite-origin')
-def lan_invite_origin():
-    return {'origin': os.environ.get('PLOG_INVITE_ORIGIN')}
-
 @app.post('/api/groups')
 def create_group(payload: GroupCreate):
     db=SessionLocal(); g=Group(name=payload.name, invite_code=secrets.token_urlsafe(6)[:8].upper()); db.add(g); db.commit(); db.refresh(g)
@@ -208,41 +201,22 @@ def update_settings(group_id: int, payload: SettingsUpdate):
     if not g: raise HTTPException(404,'小组不存在')
     g.collection_time=payload.collection_time; db.commit(); return {'collection_time':g.collection_time}
 @app.post('/api/groups/{group_id}/moments')
-def upload_moment(group_id: int, member_id: int=Form(...), caption: str=Form(''), file: UploadFile=File(...), duration: int|None=Form(None)):
+def upload_moment(group_id: int, member_id: int=Form(...), caption: str=Form(''), file: UploadFile=File(...), duration: int|None=Form(None), trim_start: float=Form(0)):
     db=SessionLocal();
     group=db.get(Group,group_id); member=db.get(Member,member_id)
     if not group or not member or member.group_id != group_id: raise HTTPException(404,'小组或成员不存在')
     is_video=(file.content_type or '').startswith('video/')
-    if is_video and (duration is None or duration < 8 or duration > 60): raise HTTPException(400,'视频时长必须为 8～60 秒')
-    ext = Path(file.filename or '').suffix.lower() or ('.mp4' if is_video else '.jpg')
-    image_data = None
-    if not is_video and (ext in {'.heic', '.heif'} or file.content_type in {'image/heic', 'image/heif'}):
-        if file.size is not None and file.size > 40 * 1024 * 1024:
-            raise HTTPException(413, '图片超过 40MB，请选择较小的图片')
-        try:
-            with Image.open(file.file) as image:
-                if image.format != 'HEIF':
-                    raise UnidentifiedImageError('Expected a HEIF image')
-                image = ImageOps.exif_transpose(image)
-                image.thumbnail((1600, 1600))
-                with BytesIO() as buffer:
-                    image.convert('RGB').save(buffer, format='JPEG', quality=82)
-                    image_data = buffer.getvalue()
-        except (OSError, ValueError, Image.DecompressionBombError) as error:
-            raise HTTPException(422, '无法读取这张 HEIC 照片，请尝试用相册导出为 JPEG') from error
-        ext = '.jpg'
-    name = f'{secrets.token_hex(12)}{ext}'
-    target = UPLOADS / name
-    if image_data is not None:
-        target.write_bytes(image_data)
-    else:
-        with target.open('wb') as out:
-            shutil.copyfileobj(file.file, out)
-    m=Moment(group_id=group_id,member_id=member_id,kind='video' if is_video else 'image',media_url=f'/uploads/{name}',caption=caption,duration=duration,day=diary_day()); db.add(m); db.commit(); db.refresh(m)
-    return {'id':m.id,'kind':m.kind,'media_url':m.media_url,'caption':m.caption,'duration':m.duration,'day':str(m.day),'created_at':utc_timestamp(m.created_at)}
+    if is_video and (duration is None or duration < 1 or duration > 300): raise HTTPException(400,'视频时长不合法')
+    try: _ts=float(trim_start or 0)
+    except (TypeError, ValueError): _ts=0.0
+    trim_start=max(0.0, min(_ts, max(0.0, float(duration or 5)-0.5)))
+    ext=Path(file.filename or '').suffix.lower() or ('.mp4' if is_video else '.jpg'); name=f'{secrets.token_hex(12)}{ext}'; target=UPLOADS/name
+    with target.open('wb') as out: shutil.copyfileobj(file.file,out)
+    m=Moment(group_id=group_id,member_id=member_id,kind='video' if is_video else 'image',media_url=f'/uploads/{name}',caption=caption,duration=duration,trim_start=trim_start,day=diary_day()); db.add(m); db.commit(); db.refresh(m)
+    return {'id':m.id,'kind':m.kind,'media_url':m.media_url,'caption':m.caption,'duration':m.duration,'trim_start':m.trim_start,'day':str(m.day),'created_at':utc_timestamp(m.created_at)}
 @app.get('/api/groups/{group_id}/moments')
 def list_moments(group_id: int, day: date|None=None):
-    db=SessionLocal(); q=db.query(Moment).filter_by(group_id=group_id,withdrawn=0); items=q.filter_by(day=day or diary_day()).order_by(Moment.created_at).all(); return [{'id':m.id,'member_id':m.member_id,'kind':m.kind,'media_url':m.media_url,'caption':m.caption,'duration':m.duration,'created_at':utc_timestamp(m.created_at)} for m in items]
+    db=SessionLocal(); q=db.query(Moment).filter_by(group_id=group_id,withdrawn=0); items=q.filter_by(day=day or diary_day()).order_by(Moment.created_at).all(); return [{'id':m.id,'member_id':m.member_id,'kind':m.kind,'media_url':m.media_url,'caption':m.caption,'duration':m.duration,'trim_start':m.trim_start,'created_at':utc_timestamp(m.created_at)} for m in items]
 @app.patch('/api/groups/{group_id}/moments/clear')
 def clear_group_moments(group_id: int, requester_id: int, day: date|None=None):
     db=SessionLocal(); g=db.get(Group, group_id)

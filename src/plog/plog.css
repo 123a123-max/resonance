@@ -1,0 +1,265 @@
+/* Plog 工坊：新粗野主义骨架 + 手帐内容 */
+.plog-studio {
+  position: fixed; inset: 0; z-index: 120;
+  background: rgba(17, 17, 17, 0.74);
+  display: flex; align-items: center; justify-content: center;
+  padding: 14px;
+}
+.plog-panel {
+  width: min(1040px, 96vw); height: min(94vh, 940px); max-height: 94vh;
+  background: #f4efe3; color: #111;
+  border: 3px solid #111; box-shadow: 12px 12px 0 #111;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.plog-panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 12px 16px;
+  border-bottom: 3px solid #111; background: #ffd23f;
+}
+.plog-panel-head b { font-size: 20px; letter-spacing: 1px; }
+.plog-panel-head span { display: block; font-size: 12px; margin-top: 2px; }
+
+.plog-toolbar {
+  display: flex; flex-wrap: wrap; gap: 10px 18px;
+  padding: 10px 16px; border-bottom: 3px solid #111; background: #fbf7ec;
+}
+.plog-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.plog-group > span { font-size: 12px; font-weight: 700; margin-right: 2px; }
+.plog-title-group { flex: 1 1 280px; }
+.plog-title-input {
+  flex: 1; min-width: 160px;
+  border: 2px solid #111; background: #fffdf6; color: #111;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, .08);
+  padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 700;
+  border-radius: 0;
+}
+.plog-title-input:focus { outline: 3px solid #ffd23f; outline-offset: 0; }
+
+.plog-btn {
+  appearance: none; cursor: pointer;
+  border: 2px solid #111; background: #fffdf6; color: #111;
+  box-shadow: 3px 3px 0 #111; padding: 7px 12px;
+  font: inherit; font-size: 13px; font-weight: 700;
+  border-radius: 0; transition: transform .05s ease, box-shadow .05s ease;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.plog-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111; }
+.plog-btn:disabled { opacity: .55; cursor: wait; }
+.plog-btn.tiny { padding: 5px 9px; font-size: 12px; box-shadow: 2px 2px 0 #111; }
+.plog-btn.is-on { background: #111; color: #ffd23f; }
+.plog-btn.primary { background: #ff4d3d; color: #fff; }
+.plog-swatch { width: 12px; height: 12px; border: 2px solid #111; display: inline-block; }
+
+.plog-stage-wrap {
+  flex: 1; min-height: 0; padding: 14px;
+  background: #111; display: flex; justify-content: center;
+}
+.plog-stage {
+  width: 100%; height: 100%; min-height: 0;
+  display: flex; align-items: stretch; justify-content: center;
+  overflow: auto; gap: 10px;
+}
+.plog-stage.stage-poster { overflow: hidden; }
+
+/* ---------- 单页海报 ---------- */
+.plog-poster-fit {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.plog-poster-scaler { position: relative; flex: 0 0 auto; }
+.plog-page {
+  position: absolute; top: 0; left: 0;
+  transform-origin: top left;
+  box-sizing: border-box;
+  background: #f4efe3; color: #161513;
+  border: 3px solid #111; box-shadow: 6px 6px 0 rgba(0, 0, 0, .6);
+  overflow: hidden;
+}
+.plog-head {
+  position: absolute; left: 40px; right: 40px; top: 26px; height: 126px;
+  border-bottom: 3px solid currentColor;
+}
+.plog-head h2 {
+  margin: 0; font-size: 46px; line-height: 1.15; font-weight: 900; letter-spacing: .5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plog-head time { display: block; margin-top: 4px; font-size: 20px; font-weight: 600; letter-spacing: 2px; opacity: .65; }
+
+.plog-slot {
+  position: absolute; margin: 0; overflow: hidden;
+  background: #fffdf6;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18);
+}
+.plog-slot img, .plog-slot video {
+  width: 100%; height: 100%; object-fit: contain; display: block; background: #e9e1d2;
+}
+.plog-slot figcaption {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 34px; line-height: 34px;
+  padding: 0 10px; background: rgba(17, 17, 17, .58); color: #fff;
+  font-size: 18px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plog-slot-sm figcaption {
+  height: 22px; line-height: 22px; font-size: 12px; padding: 0 6px;
+}
+.plog-missing {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; height: 100%; background: #ded6c6;
+  font-size: 20px; color: #6b6459;
+}
+.plog-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; }
+
+.plog-theme-autumn { background: #efd9b8; color: #2a1c10; }
+.plog-theme-night { background: #1e2534; color: #f3efe6; }
+
+/* ---------- 分栏回放 ---------- */
+.plog-reel-wrap { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.plog-reel {
+  flex: 1; min-height: 0; display: grid; gap: 7px;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+}
+.plog-reel.reel-1 { grid-template-columns: 1fr; }
+.plog-reel.reel-3 { grid-template-rows: 1.15fr .85fr; }
+.plog-reel.reel-3 .plog-cell:nth-child(1) { grid-column: 1 / -1; }
+.plog-reel.reel-4 { grid-template-rows: 1fr 1fr; }
+.plog-reel.reel-5 { grid-template-rows: 1fr 1fr 1fr; }
+.plog-reel.reel-5 .plog-cell:nth-child(1) { grid-row: span 2; }
+
+.plog-cell {
+  min-height: 0; display: flex; flex-direction: column;
+  background: #fffdf6; color: #111;
+  border: 3px solid #111; box-shadow: 4px 4px 0 rgba(0, 0, 0, .55);
+  overflow: hidden;
+}
+.plog-cell.is-active { box-shadow: 4px 4px 0 #ffd23f; }
+.plog-cell > header {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 6px; font-size: 11px; font-weight: 800;
+  border-bottom: 2px solid #111; background: #f4efe3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plog-dot { width: 9px; height: 9px; border: 2px solid #111; flex: 0 0 auto; }
+.plog-cell-media { flex: 1; min-height: 0; overflow: hidden; background: #111; }
+.plog-cell-media img, .plog-cell-media video {
+  width: 100%; height: 100%; max-height: 100%; object-fit: contain; display: block;
+}
+.plog-cell > footer {
+  padding: 4px 6px; font-size: 10px; border-top: 2px solid #111;
+  background: #fffdf6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plog-reel-bar { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- 时间轴 ---------- */
+.plog-timeline { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.plog-progress { display: flex; gap: 3px; height: 8px; }
+.plog-progress .seg { flex: 1; background: #3a3a3a; border: 1px solid #111; }
+.plog-progress .seg.done { background: #6b6459; }
+.plog-progress .seg.active { background: #ffd23f; }
+.plog-stage-media {
+  flex: 1; min-height: 0; background: #000; border: 3px solid #111;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.plog-stage-media img, .plog-stage-media video {
+  width: 100%; height: 100%; object-fit: contain; display: block;
+}
+.plog-stage-media .kenburns { animation: plog-zoom 5s linear forwards; }
+@keyframes plog-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+.plog-timeline-meta {
+  display: flex; align-items: center; gap: 10px;
+  background: #fffdf6; color: #111; border: 3px solid #111;
+  padding: 6px 10px; font-size: 12px;
+}
+.plog-timeline-meta b { font-size: 13px; }
+.plog-timeline-meta span { opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plog-controls { display: flex; align-items: center; gap: 8px; }
+
+/* ---------- 归档查看 ---------- */
+.plog-view { width: 100%; }
+.plog-view .plog-poster-fit { height: min(78vh, 760px); }
+.plog-view .plog-reel-wrap, .plog-view .plog-timeline { height: min(70vh, 620px); }
+
+.plog-empty-stage { display: grid; place-items: center; color: #f4efe3; font-size: 14px; }
+.plog-muted { font-size: 11px; opacity: .75; }
+.plog-panel-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; border-top: 3px solid #111; background: #fbf7ec;
+}
+.plog-foot-actions { display: flex; gap: 8px; }
+
+/* 标题 / 文案 / 灵感 */
+.plog-meta {
+  padding: 10px 16px; border-bottom: 3px solid #111; background: #fffdf6;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.plog-field { display: flex; align-items: center; gap: 8px; }
+.plog-field > span { flex: 0 0 34px; font-size: 12px; font-weight: 800; }
+.plog-field input, .plog-field textarea {
+  flex: 1; min-width: 0; border: 2px solid #111; background: #fff; color: #111;
+  padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 600;
+  border-radius: 0; resize: vertical;
+}
+.plog-field input:focus, .plog-field textarea:focus { outline: 3px solid #ffd23f; }
+.plog-ideas { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 42px; }
+.plog-idea {
+  border: 2px dashed #111; background: #ffd23f; color: #111;
+  padding: 4px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.plog-idea:hover { background: #ffe58a; }
+.plog-notice {
+  margin: 0; padding: 8px 16px; background: #ffd23f; border-bottom: 3px solid #111;
+  font-size: 12px; font-weight: 700;
+}
+.plog-video-head { display: flex; align-items: baseline; justify-content: space-between; color: #f4efe3; padding: 0 4px; }
+.plog-video-head b { font-size: 16px; }
+.plog-video-head span { font-size: 11px; opacity: .7; }
+.plog-copy {
+  position: absolute; left: 40px; right: 40px; bottom: 22px; margin: 0;
+  font-size: 22px; line-height: 1.35; color: #6b6459;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.plog-theme-night .plog-copy { color: #aab3c5; }
+.plog-tape {
+  position: absolute; top: -10px; left: 50%; width: 40%; height: 16px;
+  transform: translateX(-50%) rotate(-4deg);
+  background: rgba(226, 205, 160, .85); z-index: 3;
+}
+.plog-sub { display: block; font-size: 16px; letter-spacing: 3px; font-weight: 700; opacity: .7; margin-bottom: 2px; }
+.style-polaroid .plog-slot, .style-journal .plog-slot { background: #fffdf6; padding: 8px 8px 26px; box-shadow: 0 10px 22px rgba(0, 0, 0, .22); }
+.style-polaroid .plog-slot figcaption, .style-journal .plog-slot figcaption {
+  bottom: 0; height: 22px; line-height: 22px; font-size: 12px;
+  background: transparent; color: #6b6459;
+}
+.style-film .plog-slot { background: #141414; padding: 8px 6px; }
+.style-film .plog-slot::before, .style-film .plog-slot::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 6px;
+  background: repeating-linear-gradient(90deg, #f4efe3 0 6px, transparent 6px 14px);
+}
+.style-film .plog-slot::before { top: 2px; }
+.style-film .plog-slot::after { bottom: 2px; }
+.style-film .plog-slot figcaption { background: rgba(0, 0, 0, .7); }
+
+/* 生成 Plog：首页生活手帐原样预览/导出 */
+.plog-scrapbook-stage {
+  flex: 1; min-height: 0; overflow: auto;
+  background: #111; padding: 14px;
+  display: flex; justify-content: center; align-items: flex-start;
+}
+.plog-scrapbook-img {
+  width: 900px; max-width: 100%; display: block;
+  background: #f5efdf;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
+}
+.plog-scrapbook-loading {
+  color: #f4efe3; font-size: 14px; padding: 60px 20px;
+}
+
+@media (max-width: 640px) {
+  .plog-studio { padding: 0; }
+  .plog-panel { width: 100vw; max-height: 100vh; height: 100vh; border: 0; box-shadow: none; }
+  .plog-toolbar { gap: 8px; padding: 8px 10px; }
+  .plog-stage-wrap { padding: 8px; }
+  .plog-panel-foot { padding: 8px 10px; }
+  .plog-muted { display: none; }
+}
