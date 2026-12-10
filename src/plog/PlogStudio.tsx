@@ -198,6 +198,8 @@ export function PlogStudio({ moments, urls, date, template, onClose }: PlogStudi
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const photoSig = photos.map((p) => `${p.id}:${p.assetId || ''}:${p.media || ''}:${p.caption}`).join('|');
+  const urlSig = Object.keys(urls).sort().map((k) => `${k}=${urls[k]}`).join('|');
 
   useEffect(() => {
     let alive = true;
@@ -219,7 +221,7 @@ export function PlogStudio({ moments, urls, date, template, onClose }: PlogStudi
       .then((url) => { if (alive) setPreview(url); })
       .catch((err) => { if (alive) { setPreview(''); setError(err instanceof Error ? err.message : String(err)); } });
     return () => { alive = false; };
-  }, [photos, urls, date, theme]);
+  }, [photoSig, urlSig, date, theme]);
 
   const onExport = () => {
     if (!preview) return;

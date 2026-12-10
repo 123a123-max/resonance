@@ -1,11 +1,11 @@
-from collections.abc import Iterator
+﻿from collections.abc import Iterator
 from datetime import datetime, date, timezone, timedelta
 import os, hashlib
 from pathlib import Path
 from io import BytesIO
 import secrets, shutil, json
 from typing import Annotated
-from fastapi import Depends, FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import Depends, FastAPI, UploadFile, File, Form, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -58,10 +58,29 @@ class Member(Base):
     __tablename__ = 'members'
     id: Mapped[int] = mapped_column(primary_key=True)
     group_id: Mapped[int] = mapped_column(ForeignKey('groups.id'))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), nullable=True, default=None, index=True)
     nickname: Mapped[str] = mapped_column(String(80))
     avatar: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     recovery_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+class User(Base):
+    __tablename__ = 'users'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(Text)
+    avatar: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
+    recovery_question: Mapped[str] = mapped_column(Text)
+    recovery_answer_hash: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+
+
+class AuthSession(Base):
+    __tablename__ = 'auth_sessions'
+    token: Mapped[str] = mapped_column(String(80), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+
+
 class Archive(Base):
     __tablename__ = 'archives'
     id: Mapped[str] = mapped_column(String(100), primary_key=True)
@@ -91,6 +110,7 @@ try:
         cols=[row[1] for row in conn.execute(text('PRAGMA table_info(members)'))]
         if 'avatar' not in cols: conn.execute(text('ALTER TABLE members ADD COLUMN avatar TEXT'))
         if 'recovery_hash' not in cols: conn.execute(text('ALTER TABLE members ADD COLUMN recovery_hash VARCHAR(64)'))
+        if 'user_id' not in cols: conn.execute(text('ALTER TABLE members ADD COLUMN user_id INTEGER'))
         mcols=[row[1] for row in conn.execute(text('PRAGMA table_info(moments)'))]
         if 'trim_start' not in mcols: conn.execute(text('ALTER TABLE moments ADD COLUMN trim_start FLOAT DEFAULT 0'))
 except Exception:
@@ -115,7 +135,192 @@ class MemberCreate(BaseModel):
     nickname: str
     recovery_code: str | None = None
 class MemberUpdate(BaseModel): nickname: str | None = None; avatar: str | None = None
+
+class RegisterPayload(BaseModel):
+    username: str
+    password: str
+    recovery_question: str
+    recovery_answer: str
+    avatar: str | None = None
+
+class LoginPayload(BaseModel):
+    username: str
+    password: str
+
+class RecoverQuestionPayload(BaseModel):
+    username: str
+
+class RecoverResetPayload(BaseModel):
+    username: str
+    recovery_answer: str
+    new_password: str
+
+class ClaimPayload(BaseModel):
+    member_id: int
+
+class ProfilePayload(BaseModel):
+    username: str | None = None
+    avatar: str | None = None
 class SettingsUpdate(BaseModel): collection_time: str
+
+PBKDF2_ROUNDS = 200_000
+
+
+def hash_secret(value: str) -> str:
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac('sha256', value.encode('utf-8'), bytes.fromhex(salt), PBKDF2_ROUNDS).hex()
+    return f'pbkdf2${salt}${digest}'
+
+
+def verify_secret(value: str, stored: str) -> bool:
+    try:
+        algo, salt, digest = stored.split('$', 2)
+        if algo != 'pbkdf2':
+            return False
+        calc = hashlib.pbkdf2_hmac('sha256', value.encode('utf-8'), bytes.fromhex(salt), PBKDF2_ROUNDS).hex()
+        return secrets.compare_digest(calc, digest)
+    except Exception:
+        return False
+
+
+def auth_user(db, authorization: str | None):
+    if not isinstance(authorization, str) or not authorization:
+        return None
+    parts = authorization.split(None, 1)
+    if len(parts) != 2 or parts[0].lower() != 'bearer':
+        return None
+    session = db.get(AuthSession, parts[1].strip())
+    return db.get(User, session.user_id) if session else None
+
+
+def user_public(user: User) -> dict:
+    return {'id': user.id, 'username': user.username, 'avatar': user.avatar, 'recovery_question': user.recovery_question}
+
+
+def issue_token(db, user: User) -> str:
+    token = secrets.token_urlsafe(32)
+    db.add(AuthSession(token=token, user_id=user.id))
+    db.commit()
+    return token
+
+
+@app.post('/api/auth/register')
+def register(payload: RegisterPayload, db: DatabaseSession):
+    username = payload.username.strip()
+    if not (2 <= len(username) <= 24):
+        raise HTTPException(400, '用户名需要 2～24 个字符')
+    if db.query(User).filter_by(username=username).first():
+        raise HTTPException(409, '这个用户名已经被注册了')
+    if len(payload.password) < 6:
+        raise HTTPException(400, '密码至少 6 位')
+    question = payload.recovery_question.strip()
+    answer = payload.recovery_answer.strip()
+    if not question or not answer:
+        raise HTTPException(400, '请填写找回密码的问题和答案')
+    avatar = payload.avatar or ''
+    if avatar and (not avatar.startswith('data:image/') or len(avatar) > 400_000):
+        raise HTTPException(400, '头像格式不正确或太大')
+    user = User(username=username, password_hash=hash_secret(payload.password),
+                avatar=avatar or None, recovery_question=question,
+                recovery_answer_hash=hash_secret(answer.lower()))
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return {'token': issue_token(db, user), 'user': user_public(user)}
+
+
+@app.post('/api/auth/login')
+def login(payload: LoginPayload, db: DatabaseSession):
+    user = db.query(User).filter_by(username=payload.username.strip()).first()
+    if not user or not verify_secret(payload.password, user.password_hash):
+        raise HTTPException(401, '用户名或密码不正确')
+    return {'token': issue_token(db, user), 'user': user_public(user)}
+
+
+@app.get('/api/auth/me')
+def me(db: DatabaseSession, authorization: str | None = Header(None)):
+    user = auth_user(db, authorization)
+    if not user:
+        raise HTTPException(401, '请先登录')
+    return user_public(user)
+
+
+@app.post('/api/auth/recover/question')
+def recover_question(payload: RecoverQuestionPayload, db: DatabaseSession):
+    user = db.query(User).filter_by(username=payload.username.strip()).first()
+    if not user:
+        raise HTTPException(404, '没有找到这个用户名')
+    return {'username': user.username, 'recovery_question': user.recovery_question}
+
+
+@app.post('/api/auth/recover/reset')
+def recover_reset(payload: RecoverResetPayload, db: DatabaseSession):
+    user = db.query(User).filter_by(username=payload.username.strip()).first()
+    if not user:
+        raise HTTPException(404, '没有找到这个用户名')
+    if not verify_secret(payload.recovery_answer.strip().lower(), user.recovery_answer_hash):
+        raise HTTPException(403, '答案不正确')
+    if len(payload.new_password) < 6:
+        raise HTTPException(400, '新密码至少 6 位')
+    user.password_hash = hash_secret(payload.new_password)
+    db.query(AuthSession).filter_by(user_id=user.id).delete()
+    db.commit()
+    return {'ok': True}
+
+
+@app.post('/api/auth/claim')
+def claim_member(payload: ClaimPayload, db: DatabaseSession, authorization: str | None = Header(None)):
+    user = auth_user(db, authorization)
+    if not user:
+        raise HTTPException(401, '请先登录')
+    member = db.get(Member, payload.member_id)
+    if not member:
+        raise HTTPException(404, '成员不存在')
+    if member.user_id and member.user_id != user.id:
+        raise HTTPException(409, '这个成员已属于其他账号')
+    member.user_id = user.id
+    member.nickname = user.username
+    member.avatar = user.avatar
+    db.commit()
+    return {'id': member.id, 'nickname': member.nickname, 'avatar': member.avatar}
+
+
+@app.patch('/api/auth/profile')
+def update_profile(payload: ProfilePayload, db: DatabaseSession, authorization: str | None = Header(None)):
+    user = auth_user(db, authorization)
+    if not user:
+        raise HTTPException(401, '请先登录')
+    if payload.username is not None:
+        username = payload.username.strip()
+        if not (2 <= len(username) <= 24):
+            raise HTTPException(400, '用户名需要 2～24 个字符')
+        other = db.query(User).filter(User.username == username, User.id != user.id).first()
+        if other:
+            raise HTTPException(409, '这个用户名已经被注册了')
+        user.username = username
+    if payload.avatar is not None:
+        avatar = payload.avatar
+        if avatar and len(avatar) > 400_000:
+            raise HTTPException(400, '头像太大')
+        if avatar and not avatar.startswith('data:image/') and len(avatar) > 16:
+            raise HTTPException(400, '头像格式不正确')
+        user.avatar = avatar or None
+    db.query(Member).filter_by(user_id=user.id).update(
+        {'nickname': user.username, 'avatar': user.avatar}, synchronize_session=False)
+    db.commit()
+    db.refresh(user)
+    return user_public(user)
+
+
+@app.post('/api/auth/logout')
+def logout(db: DatabaseSession, authorization: str | None = Header(None)):
+    if authorization:
+        parts = authorization.split(None, 1)
+        if len(parts) == 2 and parts[0].lower() == 'bearer':
+            db.query(AuthSession).filter_by(token=parts[1].strip()).delete()
+            db.commit()
+    return {'ok': True}
+
 
 @app.get('/api/groups/{group_id}/archives')
 def list_archives(group_id: int, db: DatabaseSession, include_deleted: bool=False):
@@ -157,9 +362,11 @@ def health(): return {'ok': True}
 def lan_invite_origin():
     return {'origin': os.environ.get('PLOG_INVITE_ORIGIN')}
 @app.post('/api/groups')
-def create_group(payload: GroupCreate, db: DatabaseSession):
+def create_group(payload: GroupCreate, db: DatabaseSession, authorization: str | None = Header(None)):
+    user = auth_user(db, authorization)
     g=Group(name=payload.name, invite_code=secrets.token_urlsafe(6)[:8].upper()); db.add(g); db.commit(); db.refresh(g)
-    m=Member(group_id=g.id,nickname=(payload.nickname or '你').strip()[:30] or '你'); db.add(m); db.commit(); g.owner_member_id=m.id; db.commit(); return {'id':g.id,'name':g.name,'invite_code':g.invite_code,'collection_time':g.collection_time,'owner_member_id':m.id}
+    nickname = (user.username if user else (payload.nickname or '你')).strip()[:30] or '你'
+    m=Member(group_id=g.id,nickname=nickname,avatar=(user.avatar if user else None),user_id=(user.id if user else None)); db.add(m); db.commit(); g.owner_member_id=m.id; db.commit(); return {'id':g.id,'name':g.name,'invite_code':g.invite_code,'collection_time':g.collection_time,'owner_member_id':m.id}
 @app.get('/api/groups/by-invite/{code}')
 def find_group(code: str, db: DatabaseSession):
     g=db.query(Group).filter_by(invite_code=code.upper()).first()
@@ -178,8 +385,22 @@ def get_settings(group_id: int, db: DatabaseSession):
     return {'collection_time':g.collection_time}
 
 @app.post('/api/groups/{group_id}/members')
-def add_member(group_id: int, payload: MemberCreate, db: DatabaseSession):
+def add_member(group_id: int, payload: MemberCreate, db: DatabaseSession, authorization: str | None = Header(None)):
     if not db.get(Group,group_id): raise HTTPException(404,'小组不存在')
+    user = auth_user(db, authorization)
+    if user:
+        m = db.query(Member).filter_by(group_id=group_id, user_id=user.id).first()
+        if not m:
+            m = Member(group_id=group_id, nickname=user.username, avatar=user.avatar, user_id=user.id)
+            db.add(m)
+            db.commit()
+            db.refresh(m)
+        else:
+            m.nickname = user.username
+            m.avatar = user.avatar
+            db.commit()
+        return {'id': m.id, 'nickname': m.nickname, 'avatar': m.avatar}
+
     if payload.recovery_code:
         digest=hashlib.sha256(payload.recovery_code.strip().upper().encode()).hexdigest()
         m=db.query(Member).filter_by(group_id=group_id,recovery_hash=digest).first()

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 生活拼贴功能样式（第二版）
  * 复用项目现有主题变量（米白底 #f7f4ed / 橙红 #ff6947 / 边框 #e8dfd1），
  * 仅在原有 .sheet / .panel / .btn / .tab 体系上做增量扩展。
@@ -327,7 +327,7 @@
   background: #fffdf8;
   align-self: start;
 }
-.collage-preview-title { font-size: 11px; margin-bottom: 6px; }
+.collage-preview-title { font-size: 10px; margin-bottom: 6px; white-space: nowrap; transform: scaleX(.8); transform-origin: left center; }
 .collage-preview-box img {
   width: 100%;
   aspect-ratio: 9 / 16;
@@ -336,7 +336,7 @@
   border-radius: 8px;
   background: #f0e9de;
 }
-.collage-preview-foot { font-size: 10px; margin-top: 6px; text-align: center; }
+.collage-preview-foot { font-size: 9px; margin-top: 6px; text-align: center; white-space: nowrap; transform: scaleX(.8); transform-origin: center center; }
 
 /* 生成结果大图预览 */
 .collage-result-panel { max-width: 520px; border-radius: 20px; }

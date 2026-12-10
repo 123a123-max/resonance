@@ -27,14 +27,43 @@ const ACCENT = '#7c8a62';
 const PAPER = '#f5efdf';
 const TAPE = 'rgba(188,196,155,.85)';
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+function imageFromUrl(src: string, timeoutMs: number): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
-    if (!src) { resolve(null); return; }
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    let settled = false;
+    const done = (value: HTMLImageElement | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => done(null), timeoutMs);
+    img.onload = () => done(img);
+    img.onerror = () => done(null);
+    img.decoding = 'async';
     img.src = src;
   });
+}
+
+async function loadImage(src: string): Promise<HTMLImageElement | null> {
+  if (!src) return null;
+  // 先 fetch 成 blob：同源请求有明确超时和 HTTP 状态，避免 <img> 永久挂起。
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const response = await fetch(src, { signal: controller.signal, cache: 'no-store' });
+    clearTimeout(timer);
+    if (response.ok) {
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const img = await imageFromUrl(objectUrl, 8000);
+      URL.revokeObjectURL(objectUrl);
+      if (img) return img;
+    }
+  } catch {
+    // 继续走下面的直接加载兜底
+  }
+  return imageFromUrl(src, 12000);
 }
 
 function timeLabel(ts: number) {
@@ -49,6 +78,9 @@ export async function renderScrapbookImage(
 ): Promise<string> {
   const design = THEMES[theme] || THEMES.a;
   const images = await Promise.all(photos.map((p) => loadImage((p.assetId && urls[p.assetId]) || p.media || '')));
+  if (photos.length && images.every((img) => !img)) {
+    throw new Error('照片加载失败，请检查网络后重试');
+  }
 
   const heights = [0, 0];
   const placed: {
