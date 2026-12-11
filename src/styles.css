@@ -96,3 +96,50 @@
 }
 /* 页面最末端：连接状态与重新连接 */
 .app-footer { margin: 28px 0 12px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 12px; }
+
+/* ================= 全设备响应式加固 ================= */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: clip; }
+@supports not (overflow: clip) { body { overflow-x: hidden; } }
+img, video, canvas { max-width: 100%; }
+.app { width: 100%; }
+
+/* 卡片标题与操作按钮：空间不够时自然换行，标题不被挤断 */
+.head { flex-wrap: wrap; row-gap: 8px; }
+.head > b { white-space: nowrap; }
+.head > div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; min-width: 0; }
+.people { min-width: 0; }
+
+/* 三个制作按钮：按屏宽缩放字号，永不溢出 */
+.diary-actions .btn { font-size: clamp(11px, 3.3vw, 13px); padding: 10px clamp(4px, 1.6vw, 9px); overflow-wrap: anywhere; }
+
+/* 弹层高度兼容旧浏览器 */
+.panel { max-height: min(90dvh, 90vh); }
+
+@media (max-width: 400px) {
+  .head > div { width: 100%; justify-content: flex-start; }
+}
+@media (max-width: 340px) {
+  .top-right .muted { display: none; }
+  .brand { font-size: 20px; }
+}
+@media (max-width: 480px) {
+  .postcard-preview article { grid-template-columns: 1fr; }
+  .timeline-item { grid-template-columns: 52px 82px 1fr; gap: 8px; }
+}
+
+/* 主标题：去掉句号并始终一行，字号随屏幕缩放 */
+.hero h1 { font-size: clamp(15px, 6.4vw, 30px); white-space: nowrap; letter-spacing: -.03em; }
+
+/* 空状态文案：始终单行 */
+.moments .empty { white-space: nowrap; font-size: clamp(12px, 4vw, 14px); padding: 16px 8px; overflow: hidden; text-overflow: ellipsis; }
+
+/* 历史/回收站操作按钮右顶格 */
+.head > .head-actions-end { margin-left: auto; justify-content: flex-end; flex-wrap: nowrap; white-space: nowrap; align-items: center; padding-top: 4px; }
+@media (max-width: 400px) {
+  .head > .head-actions-end { width: auto; justify-content: flex-end; flex-wrap: nowrap; }
+}
+
+/* 共同日记预览：与导出的 Plog 使用同一张 Canvas 图 */
+.diary-canvas-preview { display: block; width: 100%; height: auto; border-radius: 10px; }
+.diary-canvas-loading { padding: 36px 12px; text-align: center; color: #8a8477; font-size: 13px; }

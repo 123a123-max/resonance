@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pillow_heif import register_heif_opener
-from sqlalchemy import create_engine, String, Integer, DateTime, Date, Text, ForeignKey, Float, text
+from sqlalchemy import create_engine, String, Integer, DateTime, Date, Text, ForeignKey, Float, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.pool import NullPool
 
@@ -235,6 +235,31 @@ def login(payload: LoginPayload, db: DatabaseSession):
     if not user or not verify_secret(payload.password, user.password_hash):
         raise HTTPException(401, '用户名或密码不正确')
     return {'token': issue_token(db, user), 'user': user_public(user)}
+
+
+@app.get('/api/auth/groups')
+def my_groups(db: DatabaseSession, authorization: str | None = Header(None)):
+    user = auth_user(db, authorization)
+    if not user:
+        raise HTTPException(401, '请先登录')
+    rows = db.query(Member, Group).join(Group, Member.group_id == Group.id).filter(Member.user_id == user.id).all()
+    result = []
+    for member, group in rows:
+        last = db.query(func.max(Moment.created_at)).filter(Moment.group_id == group.id, Moment.withdrawn == 0).scalar()
+        count = db.query(func.count(Member.id)).filter(Member.group_id == group.id).scalar()
+        result.append({
+            'id': group.id,
+            'name': group.name,
+            'invite_code': group.invite_code,
+            'collection_time': group.collection_time,
+            'owner_member_id': group.owner_member_id,
+            'member_id': member.id,
+            'nickname': member.nickname,
+            'member_count': count,
+            'last_at': last.isoformat() if last else None,
+        })
+    result.sort(key=lambda item: item['last_at'] or '', reverse=True)
+    return result
 
 
 @app.get('/api/auth/me')

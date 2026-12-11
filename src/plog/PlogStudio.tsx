@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  PlogSpec, POSTER_W, POSTER_H, PLOG_LAYOUTS,
+  PlogSpec, PlogTheme, POSTER_W, POSTER_H, PLOG_LAYOUTS,
   buildSpec, groupByMember, slotUrl, layoutRects,
 } from './types';
 import { suggestTitles } from './inspiration';
@@ -192,12 +192,13 @@ type PlogStudioProps = {
 };
 
 /** 生成 Plog = 首页生活手帐（仅照片）的同款 Canvas 图，直接下载 PNG。 */
-export function PlogStudio({ moments, urls, date, template, onClose }: PlogStudioProps) {
+export function PlogStudio({ moments, members, urls, date, template, onClose, onSave }: PlogStudioProps) {
   const photos = useMemo(() => moments.filter((m) => m.kind === 'image'), [moments]);
   const theme = template === 'f' || template === 'g' || template === 'h' ? template : 'a';
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const recordedRef = useRef('');
   const photoSig = photos.map((p) => `${p.id}:${p.assetId || ''}:${p.media || ''}:${p.caption}`).join('|');
   const urlSig = Object.keys(urls).sort().map((k) => `${k}=${urls[k]}`).join('|');
 
@@ -218,7 +219,21 @@ export function PlogStudio({ moments, urls, date, template, onClose }: PlogStudi
       date,
       theme,
     )
-      .then((url) => { if (alive) setPreview(url); })
+      .then((url) => {
+        if (!alive) return;
+        setPreview(url);
+        const recordKey = `${photoSig}|${date}|${theme}`;
+        if (recordedRef.current !== recordKey) {
+          recordedRef.current = recordKey;
+          try {
+            const themeId: PlogTheme = theme === 'f' ? 'autumn' : (theme === 'g' || theme === 'h') ? 'night' : 'paper';
+            const spec = buildSpec(moments as any, (members || []) as any, date, 'plog', PLOG_LAYOUTS[0]?.id || 'mosaic', themeId, '', '');
+            onSave?.(spec);
+          } catch {
+            // 记录失败不影响预览
+          }
+        }
+      })
       .catch((err) => { if (alive) { setPreview(''); setError(err instanceof Error ? err.message : String(err)); } });
     return () => { alive = false; };
   }, [photoSig, urlSig, date, theme]);

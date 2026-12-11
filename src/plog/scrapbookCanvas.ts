@@ -12,20 +12,42 @@ type Urls = Record<string, string>;
 
 const W = 1200;
 const MARGIN = 56;
-const GAP = 40;
+const GAP = 64;
 const COL_W = (W - MARGIN * 2 - GAP) / 2;
 
-const THEMES: Record<string, { sub: string; title: string; note: string }> = {
-  a: { sub: 'LITTLE MOMENTS / 生活手帐', title: '把日子，慢慢收藏', note: '平凡的一天，也有值得留住的光。' },
-  f: { sub: 'AUTUMN NOTES / 秋日手帐', title: '拾起一页秋天', note: '把暖色的片刻，贴进我们的日记。' },
-  g: { sub: 'ON THE ROAD / 胶片旅行', title: '沿途都是好时光', note: '下一站，和你一起。' },
-  h: { sub: 'SEASON BY SEASON / 四季拼贴', title: '日子自有四季', note: '把每个季节，过成喜欢的样子。' },
+type Theme = {
+  sub: string; title: string; note: string;
+  paper: string; ink: string; accent: string; tape: string;
+  line: string; frame: string; dot: string; noteColor: string;
+  number: string; time: string; tilt: number;
 };
 
-const INK = '#474939';
-const ACCENT = '#7c8a62';
-const PAPER = '#f5efdf';
-const TAPE = 'rgba(188,196,155,.85)';
+const THEMES: Record<string, Theme> = {
+  a: {
+    sub: 'LITTLE MOMENTS / 生活手帐', title: '把日子，慢慢收藏', note: '平凡的一天，也有值得留住的光。',
+    paper: '#f5efdf', ink: '#474939', accent: '#7c8a62', tape: '#bcc49b',
+    line: 'rgba(71,73,57,.30)', frame: '#fffcf4', dot: 'rgba(137,121,89,.10)', noteColor: '#6b6459',
+    number: '#887351', time: '#736d61', tilt: 2.5,
+  },
+  f: {
+    sub: 'AUTUMN NOTES / 秋日手帐', title: '拾起一页秋天', note: '把暖色的片刻，贴进我们的日记。',
+    paper: '#f5e9d9', ink: '#594333', accent: '#ad6139', tape: '#c69a61',
+    line: 'rgba(89,67,51,.25)', frame: '#fffaf0', dot: 'rgba(120,90,60,.09)', noteColor: '#8a5a38',
+    number: '#a06a45', time: '#8a6a4f', tilt: 3,
+  },
+  g: {
+    sub: 'ON THE ROAD / 胶片旅行', title: '沿途都是好时光', note: '下一站，和你一起。',
+    paper: '#303a34', ink: '#f8edce', accent: '#dcc17c', tape: '#92a799',
+    line: 'rgba(248,237,206,.18)', frame: '#171e1a', dot: 'rgba(255,255,255,.06)', noteColor: '#dcc17c',
+    number: '#d2c6aa', time: '#d2c6aa', tilt: 5,
+  },
+  h: {
+    sub: 'SEASON BY SEASON / 四季拼贴', title: '日子自有四季', note: '把每个季节，过成喜欢的样子。',
+    paper: '#eef0e5', ink: '#3f514b', accent: '#7b8c91', tape: '#adb9c2',
+    line: 'rgba(63,81,75,.22)', frame: '#f9f6ec', dot: 'rgba(63,81,75,.08)', noteColor: '#5d716c',
+    number: '#7b8c91', time: '#7b8c91', tilt: 2,
+  },
+};
 
 function imageFromUrl(src: string, timeoutMs: number): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -94,14 +116,14 @@ export async function renderScrapbookImage(
     const innerW = COL_W - 18;
     const ratio = img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0.75;
     const imgH = Math.min(COL_W * 1.35, Math.max(COL_W * 0.55, innerW * ratio));
-    const frameH = 18 + imgH + 62;
+    const frameH = 18 + imgH + 70;
     const col = heights[0] <= heights[1] ? 0 : 1;
     const y = cursor + heights[col];
     placed.push({
       photo, img, x: MARGIN + col * (COL_W + GAP), y, w: COL_W, h: frameH, imgH,
-      rot: i % 2 === 0 ? -2.5 : 2.5,
+      rot: i % 2 === 0 ? -design.tilt : design.tilt,
     });
-    heights[col] += frameH + 46;
+    heights[col] += frameH + 40;
   });
 
   const contentBottom = cursor + Math.max(heights[0], heights[1]) - 46;
@@ -114,9 +136,9 @@ export async function renderScrapbookImage(
   if (!ctx) throw new Error('无法创建画布');
 
   // 纸张 + 细点纹理
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = design.paper;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(137,121,89,.10)';
+  ctx.fillStyle = design.dot;
   for (let y = 8; y < H; y += 7) {
     for (let x = 8; x < W; x += 7) {
       ctx.fillRect(x, y, 1, 1);
@@ -125,22 +147,22 @@ export async function renderScrapbookImage(
 
   // 标题区
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = ACCENT;
+  ctx.fillStyle = design.accent;
   ctx.font = '700 18px "Microsoft YaHei", system-ui, sans-serif';
   ctx.fillText(design.sub, MARGIN, 66);
 
-  ctx.fillStyle = INK;
+  ctx.fillStyle = design.ink;
   ctx.font = '400 22px "Microsoft YaHei", system-ui, sans-serif';
   ctx.fillText(date.replace(/-/g, ' / '), MARGIN, 106);
 
   ctx.font = '600 58px "STKaiti", "KaiTi", "Songti SC", serif';
   ctx.fillText(design.title, MARGIN, 180);
 
-  ctx.fillStyle = '#6b6459';
+  ctx.fillStyle = design.noteColor;
   ctx.font = '400 22px "Microsoft YaHei", system-ui, sans-serif';
   ctx.fillText(design.note, MARGIN, 222);
 
-  ctx.strokeStyle = 'rgba(71,73,57,.35)';
+  ctx.strokeStyle = design.line;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(MARGIN, 252);
@@ -159,7 +181,7 @@ export async function renderScrapbookImage(
     ctx.shadowColor = 'rgba(35,27,23,.18)';
     ctx.shadowBlur = 14;
     ctx.shadowOffsetY = 6;
-    ctx.fillStyle = '#fffcf4';
+    ctx.fillStyle = design.frame;
     ctx.fillRect(item.x, item.y, item.w, item.h);
     ctx.shadowColor = 'transparent';
 
@@ -167,8 +189,15 @@ export async function renderScrapbookImage(
     const innerY = item.y + 9;
     const innerW = item.w - 18;
     if (item.img) {
-      const drawH = innerW * (item.img.naturalHeight / item.img.naturalWidth);
-      ctx.drawImage(item.img, innerX, innerY, innerW, drawH);
+      // 等比完整放入相框，长截图不再溢出压到其它照片
+      const iw = item.img.naturalWidth || 1;
+      const ih = item.img.naturalHeight || 1;
+      const scale = Math.min(innerW / iw, item.imgH / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.fillStyle = design.frame;
+      ctx.fillRect(innerX, innerY, innerW, item.imgH);
+      ctx.drawImage(item.img, innerX + (innerW - dw) / 2, innerY + (item.imgH - dh) / 2, dw, dh);
     } else {
       ctx.fillStyle = '#ded6c6';
       ctx.fillRect(innerX, innerY, innerW, item.imgH);
@@ -178,25 +207,25 @@ export async function renderScrapbookImage(
     ctx.save();
     ctx.translate(cx, item.y + 2);
     ctx.rotate(-0.05);
-    ctx.fillStyle = TAPE;
+    ctx.fillStyle = design.tape;
     ctx.fillRect(-90, -13, 180, 26);
     ctx.restore();
 
     // 说明
     const baseY = item.y + 18 + item.imgH + 34;
-    ctx.fillStyle = '#7a7568';
+    ctx.fillStyle = design.number;
     ctx.font = '500 18px "Microsoft YaHei", system-ui, sans-serif';
     ctx.fillText(String(index + 1).padStart(2, '0'), item.x + 10, baseY);
 
-    ctx.fillStyle = INK;
+    ctx.fillStyle = design.ink;
     ctx.font = '400 20px "STKaiti", "KaiTi", serif';
     const caption = (item.photo.caption || '留住这一刻').slice(0, 14);
     ctx.fillText(caption, item.x + 48, baseY, item.w - 150);
 
-    ctx.fillStyle = '#8a8477';
+    ctx.fillStyle = design.time;
     ctx.font = '400 17px "Microsoft YaHei", system-ui, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(timeLabel(item.photo.createdAt), item.x + item.w - 10, baseY);
+    ctx.fillText(timeLabel(item.photo.createdAt), item.x + item.w - 64, baseY);
     ctx.textAlign = 'left';
 
     ctx.restore();
@@ -204,7 +233,7 @@ export async function renderScrapbookImage(
 
   // 页脚
   const footY = contentBottom + 80;
-  ctx.strokeStyle = 'rgba(71,73,57,.3)';
+  ctx.strokeStyle = design.line;
   ctx.setLineDash([6, 6]);
   ctx.beginPath();
   ctx.moveTo(MARGIN, footY);
@@ -212,11 +241,11 @@ export async function renderScrapbookImage(
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.fillStyle = ACCENT;
+  ctx.fillStyle = design.accent;
   ctx.font = '400 20px "Microsoft YaHei", system-ui, sans-serif';
   ctx.fillText('✳ 生活的碎片，拼成我们的今天。', MARGIN, footY + 44);
 
-  ctx.fillStyle = '#8a8477';
+  ctx.fillStyle = design.time;
   ctx.font = '400 18px "Microsoft YaHei", system-ui, sans-serif';
   ctx.textAlign = 'right';
   ctx.fillText('01 / 01', W - MARGIN, footY + 44);

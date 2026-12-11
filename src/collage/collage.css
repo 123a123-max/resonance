@@ -254,8 +254,8 @@
 
 /* 整体：左侧设置区 + 右侧模板小框，响应式两列 */
 .collage-settings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px;
+  display: flex;
+  flex-wrap: wrap;
   gap: 14px;
   margin: 4px 0 12px;
   padding: 14px;
@@ -263,7 +263,7 @@
   border: 1px solid #e8dfd1;
   border-radius: 16px;
 }
-.collage-settings-main { min-width: 0; }
+.collage-settings-main { flex: 1 1 280px; min-width: 0; }
 .collage-settings-main > b { display: block; font-size: 14px; margin-bottom: 8px; }
 
 /* 风格按钮网格：14 种风格自适应排布 */
@@ -325,7 +325,10 @@
   border-radius: 12px;
   padding: 8px;
   background: #fffdf8;
-  align-self: start;
+  align-self: flex-start;
+  flex: 0 1 132px;
+  margin-left: auto;
+  margin-right: auto;
 }
 .collage-preview-title { font-size: 10px; margin-bottom: 6px; white-space: nowrap; transform: scaleX(.8); transform-origin: left center; }
 .collage-preview-box img {
@@ -352,9 +355,13 @@
 .collage-result-foot { font-size: 11px; text-align: center; margin-top: 8px; }
 
 /* 窄屏：预览框移到设置区下方，横向排布 */
-@media (max-width: 500px) {
-  .collage-settings { grid-template-columns: 1fr; }
-  .collage-preview-box { max-width: 160px; margin: 0 auto; }
+@media (max-width: 560px) {
+  .collage-preview-box { max-width: 180px; margin: 12px auto 0; }
+  .collage-preview-title, .collage-preview-foot { transform: none; white-space: normal; text-align: center; }
+}
+@media (max-width: 380px) {
+  .collage-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .collage-style-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
 }
 
 

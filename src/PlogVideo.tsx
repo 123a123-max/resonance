@@ -16,6 +16,7 @@ type Props = {
   groups: PlogGroup[];
   date: string;
   onClose: () => void;
+  onSaved?: () => void;
 };
 
 type Status = 'idle' | 'recording' | 'done' | 'error';
@@ -65,7 +66,7 @@ function formatTime(sec: number) {
   return `${sec.toFixed(1)}s`;
 }
 
-export function PlogVideo({ groups, date, onClose }: Props) {
+export function PlogVideo({ groups, date, onClose, onSaved }: Props) {
   const usable = useMemo(() => groups.filter((g) => g.items.length > 0), [groups]);
   const names = usable.map((g) => g.name);
   const captions = useMemo(
@@ -159,6 +160,7 @@ export function PlogVideo({ groups, date, onClose }: Props) {
       setResultUrl(URL.createObjectURL(out.blob));
       setProgress(1);
       setStatus('done');
+      onSaved?.();
     } catch (e) {
       if (e instanceof Error && e.message === 'cancelled') {
         setStatus('idle');
