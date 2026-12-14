@@ -92,6 +92,156 @@ function timeLabel(ts: number) {
   return new Date(ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 }
 
+
+/* ---------- 主题装饰插画（纯 Canvas 绘制） ---------- */
+function drawCamera(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(2, s * .055); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.rect(-s * .5, -s * .28, s, s * .58); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, s * .02, s * .2, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, s * .02, s * .08, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.rect(-s * .18, -s * .4, s * .28, s * .12); ctx.stroke();
+  ctx.beginPath(); ctx.arc(s * .34, -s * .2, s * .04, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawFilm(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-.12);
+  ctx.fillStyle = color; ctx.fillRect(-s * .5, -s * .3, s, s * .6);
+  ctx.fillStyle = 'rgba(250,245,230,.7)';
+  for (let i = 0; i < 6; i++) {
+    const hx = -s * .44 + i * (s * .88 / 5);
+    ctx.fillRect(hx, -s * .26, s * .06, s * .08);
+    ctx.fillRect(hx, s * .18, s * .06, s * .08);
+  }
+  ctx.fillStyle = 'rgba(250,245,230,.35)';
+  for (let i = 0; i < 3; i++) ctx.fillRect(-s * .4 + i * s * .28, -s * .14, s * .22, s * .28);
+  ctx.restore();
+}
+
+function drawMaple(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  const pts = [[0, -.55], [.12, -.2], [.42, -.32], [.25, .02], [.5, .18], [.12, .22], [.07, .55], [-.07, .55], [-.12, .22], [-.5, .18], [-.25, .02], [-.42, -.32], [-.12, -.2]];
+  ctx.save(); ctx.translate(x, y); ctx.rotate(.08); ctx.fillStyle = color;
+  ctx.beginPath();
+  pts.forEach((p, i) => { const px = p[0] * s, py = p[1] * s; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, s * .035);
+  ctx.beginPath(); ctx.moveTo(0, s * .5); ctx.lineTo(0, s * .72); ctx.stroke();
+  ctx.restore();
+}
+
+function drawTree(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string, trunk: string) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = trunk; ctx.fillRect(-s * .045, s * .28, s * .09, s * .26);
+  ctx.fillStyle = color;
+  for (let i = 0; i < 3; i++) {
+    const yy = s * .34 - i * s * .22, w = s * (.38 - i * .075);
+    ctx.beginPath(); ctx.moveTo(0, yy - s * .28); ctx.lineTo(w, yy); ctx.lineTo(-w, yy); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFlower(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string, center: string) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = color;
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    ctx.beginPath(); ctx.ellipse(0, -s * .2, s * .13, s * .2, a, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = center; ctx.beginPath(); ctx.arc(0, 0, s * .1, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawBird(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Math.max(2, s * .06); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(0, 0, s * .26, s * .14, -.15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-s * .1, -.02); ctx.quadraticCurveTo(-s * .34, -s * .3, -s * .5, -s * .1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(s * .16, -.06); ctx.lineTo(s * .32, -.16); ctx.lineTo(s * .18, .06); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * .2, -.12, s * .03, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawIceCream(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, cone: string, scoop: string) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(-s * .18, 0); ctx.lineTo(0, s * .58); ctx.lineTo(s * .18, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = scoop;
+  ctx.beginPath(); ctx.arc(0, -s * .08, s * .2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-s * .1, -s * .22, s * .14, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * .1, -s * .22, s * .14, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawFan(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, s * .055);
+  ctx.beginPath(); ctx.arc(0, 0, s * .32, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, s * .1, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * .12, Math.sin(a) * s * .12); ctx.quadraticCurveTo(Math.cos(a + .5) * s * .34, Math.sin(a + .5) * s * .34, Math.cos(a) * s * .32, Math.sin(a) * s * .32); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(0, s * .34); ctx.lineTo(0, s * .58); ctx.stroke();
+  ctx.restore();
+}
+
+function drawSnowman(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Math.max(2, s * .05);
+  ctx.beginPath(); ctx.arc(0, s * .18, s * .22, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -s * .14, s * .15, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillRect(-s * .14, -s * .38, s * .28, s * .08);
+  ctx.beginPath(); ctx.arc(-s * .05, -s * .16, s * .02, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * .05, -s * .16, s * .02, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-s * .22, 0); ctx.lineTo(-s * .46, -s * .12); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(s * .22, 0); ctx.lineTo(s * .46, -s * .12); ctx.stroke();
+  ctx.restore();
+}
+
+function drawBook(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.fillStyle = 'rgba(250,245,230,.42)'; ctx.lineWidth = Math.max(2, s * .055); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -s * .28); ctx.quadraticCurveTo(-s * .28, -s * .38, -s * .5, -s * .24); ctx.lineTo(-s * .5, s * .26); ctx.quadraticCurveTo(-s * .28, s * .14, 0, s * .3); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -s * .28); ctx.quadraticCurveTo(s * .28, -s * .38, s * .5, -s * .24); ctx.lineTo(s * .5, s * .26); ctx.quadraticCurveTo(s * .28, s * .14, 0, s * .3); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -s * .26); ctx.lineTo(0, s * .28); ctx.stroke();
+  ctx.restore();
+}
+
+function drawCoffee(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, s * .055); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-s * .26, -s * .08); ctx.lineTo(-s * .2, s * .34); ctx.quadraticCurveTo(0, s * .42, s * .2, s * .34); ctx.lineTo(s * .26, -s * .08); ctx.closePath(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(s * .32, s * .08, s * .14, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-s * .4, s * .42); ctx.lineTo(s * .4, s * .42); ctx.stroke();
+  ctx.globalAlpha *= .65;
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath(); ctx.moveTo(i * s * .18, -s * .28); ctx.bezierCurveTo(i * s * .18 - s * .12, -s * .44, i * s * .18 + s * .12, -s * .54, i * s * .18, -s * .72); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawThemeDecor(ctx: CanvasRenderingContext2D, theme: string, d: Theme) {
+  ctx.save();
+  ctx.globalAlpha = .78;
+  if (theme === 'g') {
+    drawCamera(ctx, 980, 92, 86, d.accent);
+    drawFilm(ctx, 850, 188, 150, d.tape);
+    drawCamera(ctx, 1110, 205, 58, d.tape);
+  } else if (theme === 'f') {
+    drawTree(ctx, 1080, 96, 96, '#d9a14e', '#8a5a38');
+    drawMaple(ctx, 950, 92, 86, '#b5522d');
+    drawMaple(ctx, 880, 190, 58, '#d08a45');
+    drawTree(ctx, 1140, 210, 64, '#ddb062', '#8a5a38');
+  } else if (theme === 'h') {
+    drawFlower(ctx, 800, 96, 62, '#d98a9a', '#e7c05c');
+    drawBird(ctx, 890, 86, 68, '#7b8c91');
+    drawIceCream(ctx, 975, 100, 64, '#d8a45e', '#f2b8c6');
+    drawFan(ctx, 1060, 90, 66, '#8aa3b5');
+    drawMaple(ctx, 1120, 190, 58, '#b5522d');
+    drawSnowman(ctx, 1170, 110, 66, '#9db8c9');
+  } else {
+    drawBook(ctx, 900, 100, 116, '#7c8a62');
+    drawCoffee(ctx, 1060, 100, 88, '#a9774f');
+    drawBook(ctx, 1120, 196, 64, '#b7a079');
+    drawCoffee(ctx, 820, 188, 56, '#c69a61');
+  }
+  ctx.restore();
+}
+
 export async function renderScrapbookImage(
   photos: ScrapbookPhoto[],
   urls: Urls,
@@ -168,6 +318,9 @@ export async function renderScrapbookImage(
   ctx.moveTo(MARGIN, 252);
   ctx.lineTo(W - MARGIN, 252);
   ctx.stroke();
+
+  // 主题装饰插画：只画在页面空白区（标题右侧），不遮挡照片与文字
+  drawThemeDecor(ctx, theme, design);
 
   // 照片
   placed.forEach((item, index) => {

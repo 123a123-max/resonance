@@ -143,3 +143,5 @@ img, video, canvas { max-width: 100%; }
 /* 共同日记预览：与导出的 Plog 使用同一张 Canvas 图 */
 .diary-canvas-preview { display: block; width: 100%; height: auto; border-radius: 10px; }
 .diary-canvas-loading { padding: 36px 12px; text-align: center; color: #8a8477; font-size: 13px; }
+
+.archive-export-row { display: flex; justify-content: center; margin: 12px 0 4px; }

@@ -209,8 +209,8 @@ def register(payload: RegisterPayload, db: DatabaseSession):
     username = payload.username.strip()
     if not (2 <= len(username) <= 24):
         raise HTTPException(400, '用户名需要 2～24 个字符')
-    if db.query(User).filter_by(username=username).first():
-        raise HTTPException(409, '这个用户名已经被注册了')
+    if db.query(User).filter(func.lower(User.username) == username.lower()).first():
+        raise HTTPException(409, '这个用户名已经被注册了（不区分大小写）')
     if len(payload.password) < 6:
         raise HTTPException(400, '密码至少 6 位')
     question = payload.recovery_question.strip()
@@ -319,7 +319,7 @@ def update_profile(payload: ProfilePayload, db: DatabaseSession, authorization: 
         username = payload.username.strip()
         if not (2 <= len(username) <= 24):
             raise HTTPException(400, '用户名需要 2～24 个字符')
-        other = db.query(User).filter(User.username == username, User.id != user.id).first()
+        other = db.query(User).filter(func.lower(User.username) == username.lower(), User.id != user.id).first()
         if other:
             raise HTTPException(409, '这个用户名已经被注册了')
         user.username = username

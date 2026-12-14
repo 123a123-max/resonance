@@ -188,7 +188,7 @@ type PlogStudioProps = {
   date: string;
   template?: string;
   onClose: () => void;
-  onSave?: (spec: PlogSpec) => void;
+  onSave?: (spec: PlogSpec, template: string) => void;
 };
 
 /** 生成 Plog = 首页生活手帐（仅照片）的同款 Canvas 图，直接下载 PNG。 */
@@ -228,7 +228,7 @@ export function PlogStudio({ moments, members, urls, date, template, onClose, on
           try {
             const themeId: PlogTheme = theme === 'f' ? 'autumn' : (theme === 'g' || theme === 'h') ? 'night' : 'paper';
             const spec = buildSpec(moments as any, (members || []) as any, date, 'plog', PLOG_LAYOUTS[0]?.id || 'mosaic', themeId, '', '');
-            onSave?.(spec);
+            onSave?.(spec, theme);
           } catch {
             // 记录失败不影响预览
           }
