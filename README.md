@@ -1,187 +1,197 @@
-# resonance · 共同日记
+# resonance · 共鸣
 
-和几个人一起，把每天的照片、视频和碎碎念，拼成一页属于自己的日记。
+> 和朋友们一起，把每天的照片、视频和碎碎念，拼成一页属于大家的日记。
 
-- 前端：React 19 + Vite 8 + TypeScript
-- 后端：FastAPI + SQLAlchemy + SQLite
-- 纯本机/局域网即可运行，不依赖云服务
-
-> 本 README 对应分支 **`merge_all_1.0`**：该分支合并了仓库中所有功能分支（图片导出、视频生成、生活拼贴、视频片段、数据库会话改进等）。
+- 团队：**ai在此刻**
+- 在线体验：<https://resonance.poteto.best>
+- 访问方式：手机扫码、现场 NFC 贴纸碰一碰，或电脑浏览器直接打开
 
 ---
 
-## 功能
+## 项目简介
 
-### 共同日记
+resonance 是一个面向宿舍、社团、家庭和小团队的共同日记 Web 应用。成员在同一个小组里上传当天的照片、视频并写下一句话，系统按北京时间归入当天，自动拼成可回看的共同日记。
 
-- 建组、邀请链接/二维码、成员昵称与头像
-- 每天上传照片/视频，按时间线展示
-- 每日定时把当天素材生成一页「共同日记」
-- 归档保留 30 天，删除后进回收站保留 3 天
-- 组长可移出成员、清空当天记录、清空历史
+无需下载 App，注册一个账号就能建组、邀请朋友；同一账号换设备登录会自动回到原来的小组。作品希望降低共同记录的门槛，让日常碎片不再散落在聊天记录里，而是变成一本大家共同拥有的日记。
 
-### 制作 Plog
+---
 
-- **只使用照片**，当天有视频会自动排除并提示
-- 用 Canvas 自绘手帐页：纸张、胶带、拍立得相框、标题、日期、页码、底部文案
-- 照片**保持原始宽高比**，只缩放不裁剪
-- 导出 PNG（1200px 宽），高 DPI/系统缩放下自动补偿，不会出现右侧被裁或留白
+## 主要功能
 
-### 制作视频
+- **账号系统**：注册、登录、找回密码；用户名不区分大小写查重；密码使用 PBKDF2 加盐哈希保存
+- **小组与邀请**：创建小组、生成邀请链接/邀请码；成员昵称、头像；创建者可以移出成员
+- **跨设备同步**：新设备登录自动进入最近活跃的小组；照片、视频、配文、历史记录在多端同步
+- **每日记录**：上传照片或视频并填写配文，按北京时间归入当天；支持当天记录的清空与撤回
+- **共同日记模板**：生活拼贴、时间流、成员分栏、明信片、幻灯片、秋日手帐、胶片旅行、四季拼贴，共 8 种
+- **主题手帐与装饰**：四种手帐主题有独立配色与相框，并在空白处绘制相机、胶片、枫叶、四季元素、书本、咖啡等 Canvas 插画
+- **Plog 制作**：一键生成共同日记长图，支持导出 PNG；页面预览、Plog 成片和历史记录复用同一套 Canvas 渲染器
+- **竖屏视频**：把当天素材合成为竖屏小视频（每段 2 秒），优先导出 MP4，失败时回退 WebM；每个素材上方显示作者昵称，下方显示上传配文（无配文则不显示）
+- **生活拼贴**：提供多种排版风格，最多 4 张照片，支持裁剪、方向适配与导出
+- **历史与回收站**：制作 Plog/视频后自动留档；历史记录可查看、导出 PNG，删除后可在回收站恢复
+- **体验适配**：响应式布局适配手机与桌面；PWA 清单与 Service Worker；通过 legacy 构建兼容较旧 Chromium/Safari 浏览器
+- **数据持久化**：生产环境使用挂载在 `/data` 的持久文件卷保存数据库与上传文件
 
-- 黑色背景、**竖向 960×1920**（长边:短边 = 2:1）
-- 按“有素材的成员数”分格，2/3/4/5 人按错落版式同屏呈现
-- 图片以幻灯片播放，每张 **2 秒**；视频由用户拖动滑块截取 **2 秒**，在格内播放
-- 顶部标题、右下角文案：可手填，也可从本地生成的候选中选择（不联网）
-- 4 种字体、5 种文字颜色
-- 标题/文案各占独立区域，与素材互不遮挡
-- 导出优先 **MP4**，浏览器不支持时退 **WebM**；导出**静音**
-- 生成是实时录制，录制期间请保持页面在前台
+---
 
-### 生活拼贴
+## 技术栈
 
-- 14 种拼贴风格，右侧实时模板预览
-- 成品**最多 4 张照片**；超过 4 张时弹出选择器，默认按成员平均预选，可手动调整
-- 照片**自动识别横竖并优先放入同方向空位**，始终正向、等比完整显示，不裁剪
-- 生成 JPG 可下载
-- 可选接入 OpenAI 兼容的图片接口（`/api/collage`）；未配置 Key 时自动使用本地 Canvas
-
-### 其他
-
-- 上传时间、日记分日统一按**北京时间**计算，接口返回带 `Z` 的 UTC 时间
-- iPhone HEIC/HEIF 照片自动转 JPEG（最长边 1600px、质量 82）
-- 局域网邀请地址探测（`/api/lan-invite-origin`，可用 `PLOG_INVITE_ORIGIN` 覆盖）
-- PWA：可添加到手机桌面
+| 层 | 技术 |
+| --- | --- |
+| 前端 | React 19、TypeScript、Vite 8、原生 CSS |
+| 绘图与导出 | Canvas 2D、MediaRecorder（视频合成） |
+| 后端 | FastAPI、Uvicorn、SQLAlchemy |
+| 存储 | SQLite（`plog.db`）+ 本地上传目录 `uploads/` |
+| 图片处理 | Pillow、pillow-heif（HEIC/HEIF 转 JPEG） |
+| 兼容构建 | `@vitejs/plugin-legacy`、core-js、SystemJS |
+| 其他 | PWA（manifest + Service Worker） |
 
 ---
 
 ## 目录结构
 
-```
-resonance/
-├─ index.html
+```text
+.
+├─ src/                 前端源码（页面、手帐、Plog、视频、拼贴）
+│  ├─ plog/             Plog 编辑器与 Canvas 手帐渲染
+│  └─ collage/          生活拼贴模板与渲染
+├─ backend/             FastAPI 服务、SQLite 数据与上传处理
+├─ public/              静态资源、PWA 清单、Service Worker、拼贴素材
+├─ tests/               时间归日、模板分页等回归检查
+├─ Dockerfile           生产镜像构建（前端构建 + 后端运行）
+├─ start-local.ps1      Windows 本地一键启动脚本
+├─ 启动.cmd             Windows 双击启动入口
 ├─ package.json / package-lock.json
-├─ vite.config.ts
-├─ tsconfig.json
-├─ public/                  # manifest、service worker
-├─ src/
-│  ├─ main.tsx              # 前端入口
-│  ├─ App.tsx               # 主界面与业务逻辑
-│  ├─ time.ts               # 时区/上传时间工具
-│  ├─ imageProcessing.ts    # 照片压缩
-│  ├─ ScrapbookDiary.tsx    # 手帐视图
-│  ├─ scrapbook.css
-│  ├─ styles.css
-│  ├─ plogRender.ts         # 视频排版 + Canvas 绘制 + MediaRecorder
-│  ├─ PlogVideo.tsx          # 制作视频面板
-│  ├─ plog/                 # 制作 Plog（仅照片，PNG 导出）
-│  └─ collage/              # 生活拼贴（模板、渲染、选择器）
-├─ backend/
-│  ├─ main.py               # FastAPI 全部接口
-│  ├─ collage_api.py        # 生活拼贴可选 AI 接口
-│  ├─ requirements.txt
-│  └─ Dockerfile
-└─ tests/                   # 时间/模板/上传回归测试
+├─ vite.config.ts / tsconfig.json
+└─ README.md
 ```
 
 ---
 
 ## 本地运行
 
-### 环境要求
+环境要求：
 
-- Node.js **20.19+** 或 **22.12+**
-- Python **3.10+**（推荐 3.11/3.12）
-- 现代浏览器（Chrome/Edge/Safari；导出视频建议 Chromium 内核）
+- Node.js 20.19+ 或 22.12+（Vite 8 要求）
+- Python 3.11+（Docker 镜像使用 Python 3.12）
 
-### 安装与启动
+### 1. 启动后端
 
 ```powershell
-npm ci
-
-python -m venv backend/.venv
-backend\.venv\Scripts\activate
-pip install -r backend/requirements.txt
-
-npm run build
-python -m uvicorn main:app --app-dir backend --host 0.0.0.0 --port 8000
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-打开 <http://localhost:8000/>。后端会同时提供网页、接口与上传文件，不需要再单独启动 Vite。
+macOS / Linux 对应命令：
 
-开发模式（前端热更新）：
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
 
-```powershell
-# 终端 1
-python -m uvicorn main:app --app-dir backend --host 0.0.0.0 --port 8000
-# 终端 2
+运行时数据（`plog.db`、`uploads/`）默认保存在 `backend/` 下，可用环境变量 `PLOG_DATA_DIR` 指定其他目录。
+
+### 2. 启动前端开发服务
+
+在项目根目录执行：
+
+```bash
+npm ci
 npm run dev
 ```
 
-前端地址为 <http://localhost:3002/>，`/api` 与 `/uploads` 会代理到 8000。
+打开 <http://localhost:3002>。开发服务会把 `/api` 和 `/uploads` 代理到 `http://127.0.0.1:8000`。
 
----
+### 3. 生产构建
 
-## 配置
+```bash
+npm run build
+```
 
-本地运行**不需要** `.env`，以下环境变量均为可选：
+构建产物位于 `dist/`，由后端在根路径直接托管；构建后启动后端即可访问 <http://localhost:8000>。
 
-| 变量 | 作用 |
-|---|---|
-| `PLOG_DATA_DIR` | 数据库与上传目录，默认 `backend/` |
-| `PLOG_INVITE_ORIGIN` | 邀请链接使用的对外地址（如隧道域名） |
-| `VITE_API_BASE_URL` | 前后端分离部署时的 API 地址 |
-| `COLLAGE_AI_BASE_URL` | 拼贴 AI 接口地址，默认 OpenAI 兼容 `/v1` |
-| `COLLAGE_AI_API_KEY` | 拼贴 AI 密钥；不配置则只用本地 Canvas |
-| `COLLAGE_AI_MODEL` | 拼贴 AI 模型名 |
-| `COLLAGE_AI_TIMEOUT` | 拼贴 AI 超时秒数 |
-
-数据默认位于 `backend/plog.db`（SQLite）与 `backend/uploads/`（照片、视频）。**备份 = 复制这两个位置。**
-
----
-
-## 主要接口
-
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | `/api/health` | 健康检查 |
-| POST | `/api/groups` | 建组 |
-| GET | `/api/groups/by-invite/{code}` | 按邀请码找组 |
-| GET | `/api/groups/{id}` | 小组与成员 |
-| POST | `/api/groups/{id}/members` | 加入/恢复成员 |
-| POST | `/api/groups/{id}/moments` | 上传照片/视频 |
-| GET | `/api/groups/{id}/moments` | 当天素材 |
-| POST | `/api/groups/{id}/archives` | 保存共同日记 |
-| DELETE | `/api/archives/{id}` | 软删除（回收站） |
-| POST | `/api/collage/*` | 生活拼贴可选 AI 接口 |
+Windows 也可以直接双击 **启动.cmd**，脚本会按需安装依赖、执行构建并打开本地预览地址（默认 8010）。
 
 ---
 
 ## 测试
 
+在项目根目录执行：
+
 ```powershell
-node tests/time-and-templates.cjs
-python tests/test_upload_time.py
-npm run build
+.\backend\.venv\Scripts\python.exe tests\test_upload_time.py
+node tests\time-and-templates.cjs
 ```
 
-- 前端测试覆盖 UTC/北京时间、模板分页、空状态、文字转义；
-- 后端测试使用临时数据库，覆盖时区、上传与 HEIC 转换。
+当前回归测试覆盖：上传时间解析、北京时间跨日归日、四种手帐模板分页、视频与空状态、配文转义等。
 
 ---
 
-## 部署
+## Docker 部署
 
-- `backend/Dockerfile`：Python 3.12 + Uvicorn，数据目录 `/data`
-- `render.yaml`：Render 上的 API + 静态站示例
-- 也可直接在本机运行，通过 `cloudflared tunnel --url http://127.0.0.1:8000` 临时对外测试
+仓库提供多阶段 `Dockerfile`：Node 阶段执行前端构建，Python 阶段只安装运行依赖。
+
+```bash
+docker build -t resonance .
+docker run --rm -p 8000:8000 -v resonance-data:/data resonance
+```
+
+- 容器内数据目录为 `/data`（`PLOG_DATA_DIR=/data`），请挂载持久卷以保留账号、照片、视频与历史记录
+- 应用默认监听 8000 端口，可通过环境变量 `PORT` 覆盖
+- 线上版本部署于 Poteto，使用同一 `Dockerfile`，并绑定 `/data` 的 1 GiB 持久卷
+- 固定访问地址：<https://resonance.poteto.best>
+
+---
+
+## 可选配置
+
+`backend/collage_api.py` 提供可选的拼贴 AI 生成接口 `/api/collage/generate`，需要配置 `COLLAGE_AI_API_KEY` 等环境变量（示例见 `.env.example`）。未配置时不影响应用使用，生活拼贴默认使用前端本地 Canvas 排版。
+
+---
+
+## 数据与隐私
+
+- 运行时生成的数据库、上传照片/视频、个人测试数据均不包含在源码包中
+- 仓库 `.gitignore` 已排除 `plog.db`、`uploads/`、`.venv/`、`node_modules/`、`dist/`、日志等
+- 部署凭据、token 与生产环境密钥不会写入源码，请通过部署平台的环境变量或密钥管理配置
+- 测试脚本使用临时目录，不会访问已有日记数据
 
 ---
 
 ## 已知限制
 
-- 管理接口仍以成员 ID 校验，**没有完整登录令牌鉴权**，仅适合自己人受控使用，不建议直接公开到公网；
-- 后端 CORS 为 `allow_origins=['*']`；
-- 视频导出依赖浏览器 `MediaRecorder`，建议 Chrome/Edge；录制期间切后台可能导致帧丢失；
-- 视频总时长 = 素材最多的成员 × 2 秒，素材越多录制越久；
-- 成员身份保存在浏览器 localStorage，换浏览器打开邀请链接会新建成员，请保留昵称/识别码以便区分。
+- 暂未实现原生 App、站内评论/聊天、推送通知和公开内容广场
+- 视频合成依赖浏览器 `MediaRecorder`，生成过程需要数秒且需保持页面在前台；不同浏览器可能输出 MP4 或 WebM
+- 数据存储在单机 SQLite 与本地文件卷中，当前生产卷容量为 1 GiB，未接入对象存储
+- 多端同步目前使用轮询（秒级），尚未改为 WebSocket
+- 很旧的浏览器或部分 App 内置浏览器仍可能存在兼容差异；已提供 legacy 包和响应式适配
+
+---
+
+## 开发与 AI 使用
+
+需求、交互设计、测试与验收由团队完成。开发过程中使用 AI 编程助手辅助搭建工程、编写 Canvas 渲染与视频合成、排查兼容性与数据持久化问题。
+
+AI 输出会经过真机/多浏览器测试、截图比对与代码审查后再决定接受、修改或否定。例如：长截图溢出、模板预览与成片不一致、旧浏览器打不开、同步卡住、账号数据丢失、视频作者与配文标注等问题，均经过实际验证后修正；生产环境的数据持久化通过独立持久卷落地。
+
+---
+
+## 更新记录
+
+| 日期 | 内容 |
+| --- | --- |
+| 2026-12-21 | 最终提交整理：补充视频作者/配文标注、历史视图统一与 PNG 导出、持久卷部署、完整 README |
+| 2026-12-15 | 正式版发布至 <https://resonance.poteto.best>，设置固定地址；新增账号注册/找回、持久化存储 |
+| 2026-12-14 | 修复同步加载卡住、用户名查重、旧浏览器兼容；加入模板插画 |
+| 2026-12-11 | 完成 Plog 长图、视频合成、历史记录、响应式与模板配色等核心功能 |
+
+---
+
+## 参考
+
+- 在线体验：<https://resonance.poteto.best>
+- 团队：ai在此刻

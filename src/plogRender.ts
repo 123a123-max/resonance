@@ -223,15 +223,94 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-function drawMedia(ctx: CanvasRenderingContext2D, el: HTMLImageElement | HTMLVideoElement, rect: Rect) {
+function drawMedia(ctx: CanvasRenderingContext2D, el: HTMLImageElement | HTMLVideoElement, rect: Rect): Rect | null {
   const sw = el instanceof HTMLVideoElement ? el.videoWidth : el.naturalWidth;
   const sh = el instanceof HTMLVideoElement ? el.videoHeight : el.naturalHeight;
-  if (!sw || !sh) return;
+  if (!sw || !sh) return null;
   // 只做等比缩小，完整显示在格子内，绝不超出、不裁剪
   const size = fitContain(sw, sh, rect.w, rect.h);
   const dx = rect.x + (rect.w - size.w) / 2;
   const dy = rect.y + (rect.h - size.h) / 2;
   ctx.drawImage(el, dx, dy, size.w, size.h);
+  return { x: dx, y: dy, w: size.w, h: size.h };
+}
+
+
+function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+/** 昵称贴近素材上沿，配文贴近素材下沿；空间不足时才压在图片边缘，保证不越出格子。 */
+function drawSlotLabels(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  caption: string,
+  media: Rect,
+  cell: Rect,
+  opts: PlogOptions,
+): void {
+  const padX = Math.max(10, Math.round(cell.w * 0.04));
+  const padY = Math.max(8, Math.round(cell.h * 0.022));
+  const nameSize = Math.max(20, Math.min(30, Math.round(cell.w * 0.062)));
+  const capSize = Math.max(18, Math.min(27, nameSize - 3));
+
+  ctx.save();
+  ctx.textAlign = 'left';
+
+  const who = (name || '').trim();
+  if (who) {
+    ctx.font = `600 ${nameSize}px ${opts.fontCss}`;
+    const label = ellipsize(ctx, who, Math.max(60, cell.w - padX * 2 - 16));
+    const tw = ctx.measureText(label).width;
+    const boxW = Math.min(cell.w - padX * 2, tw + 18);
+    const boxH = nameSize + 12;
+    const above = media.y - boxH - 8;
+    const boxY = above >= cell.y + 4
+      ? above
+      : Math.min(media.y + padY, cell.y + cell.h - boxH - 4);
+    const boxX = Math.max(cell.x + padX, Math.min(media.x + padX, cell.x + cell.w - boxW - 4));
+    ctx.fillStyle = 'rgba(0,0,0,.58)';
+    roundRectPath(ctx, boxX, boxY, boxW, boxH, 8);
+    ctx.fill();
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, boxX + 9, boxY + boxH / 2 + 1);
+  }
+
+  const text = (caption || '').replace(/\s+/g, ' ').trim();
+  if (text) {
+    ctx.font = `400 ${capSize}px ${opts.fontCss}`;
+    const lines = wrapLines(ctx, text, Math.max(60, media.w - padX * 2), 2);
+    if (lines.length) {
+      const lineH = capSize + 8;
+      const blockH = lines.length * lineH;
+      const x = Math.max(cell.x + padX, media.x + padX);
+      const below = media.y + media.h + 10;
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#ffffff';
+      if (below + blockH <= cell.y + cell.h - 4) {
+        lines.forEach((line, i) => ctx.fillText(line, x, below + i * lineH));
+      } else {
+        const barH = blockH + padY * 2 + 18;
+        const grad = ctx.createLinearGradient(0, media.y + media.h - barH, 0, media.y + media.h);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.35, 'rgba(0,0,0,.55)');
+        grad.addColorStop(1, 'rgba(0,0,0,.78)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(media.x, media.y + media.h - barH, media.w, Math.min(barH, media.h));
+        ctx.fillStyle = '#ffffff';
+        lines.forEach((line, i) => ctx.fillText(line, x, media.y + media.h - padY - blockH + i * lineH));
+      }
+    }
+  }
+  ctx.restore();
 }
 
 type MimeChoice = { mime: string; ext: string };
@@ -368,8 +447,10 @@ export function paintFrame(
   groups.forEach((group, gi) => {
     const rect = rects[gi];
     const idx = Math.floor(t / SLOT_SECONDS) % group.items.length;
-    const el = resolve(group.items[idx]);
-    if (el) drawMedia(ctx, el, rect);
+    const item = group.items[idx];
+    const el = resolve(item);
+    const mediaRect = el ? drawMedia(ctx, el, rect) : null;
+    drawSlotLabels(ctx, group.name, item.caption || '', mediaRect || rect, rect, opts);
   });
 
   // 文案（右下角）
