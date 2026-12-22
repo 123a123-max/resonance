@@ -10,7 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import { TEMPLATE_STYLES, type TemplateStyle } from './templateStyles';
-import { renderStyleCollage, downloadCollage } from './templateRenderer';
+import { renderStyleCollage, downloadCollage, loadImage, toSafeDataURL } from './templateRenderer';
 
 const MAX_PHOTOS = 4;
 
@@ -47,6 +47,9 @@ export default function TemplateCollagePanel({ moments, mediaUrls, members }: Pr
   const [seed, setSeed] = useState<number>(0);
 
   const style: TemplateStyle = TEMPLATE_STYLES.find((s) => s.id === styleId) || TEMPLATE_STYLES[0];
+
+  // 生成结果是 blob URL，替换或关闭时释放旧的
+  useEffect(() => () => { if (result.startsWith('blob:')) URL.revokeObjectURL(result); }, [result]);
 
   /** 今日照片：只取图片，跳过视频；超过 4 张时按成员平均预选，允许手动调整 */
   const photos: PhotoItem[] = moments
@@ -98,6 +101,15 @@ export default function TemplateCollagePanel({ moments, mediaUrls, members }: Pr
   };
 
   const chosen = photos.filter((p) => selected.includes(p.id));
+  const chosenKey = chosen.map((p) => p.url).join('|');
+
+  // 预加载已选照片和模板，点击「立即生成」时直接复用已解码的图片
+  useEffect(() => {
+    chosen.forEach((p) => { void toSafeDataURL(p.url).then((src) => loadImage(src)).catch(() => {}); });
+  }, [chosenKey]);
+  useEffect(() => {
+    void toSafeDataURL(style.image).then((src) => loadImage(src)).catch(() => {});
+  }, [style.image]);
 
   // 切换风格时清掉旧结果与错误（模板预览会立刻跟着变）
   useEffect(() => { setResult(''); setError(''); }, [styleId]);

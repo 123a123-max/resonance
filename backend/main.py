@@ -1,6 +1,6 @@
 ﻿from collections.abc import Iterator
 from datetime import datetime, date, timezone, timedelta
-import os, hashlib
+import os, hashlib, asyncio, subprocess, tempfile
 from pathlib import Path
 from io import BytesIO
 import secrets, shutil, json
@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, UploadFile, File, Form, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import Response
 from pydantic import BaseModel
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pillow_heif import register_heif_opener
@@ -162,6 +163,9 @@ class ProfilePayload(BaseModel):
     username: str | None = None
     avatar: str | None = None
 class SettingsUpdate(BaseModel): collection_time: str
+class DeleteAccountPayload(BaseModel):
+    password: str
+
 
 PBKDF2_ROUNDS = 200_000
 
@@ -347,6 +351,57 @@ def logout(db: DatabaseSession, authorization: str | None = Header(None)):
     return {'ok': True}
 
 
+@app.delete('/api/auth/account')
+def delete_account(payload: DeleteAccountPayload, db: DatabaseSession, authorization: str | None = Header(None)):
+    user = auth_user(db, authorization)
+    if not user:
+        raise HTTPException(401, '请先登录')
+    if not verify_secret(payload.password, user.password_hash):
+        raise HTTPException(401, '密码不正确')
+    members = db.query(Member).filter_by(user_id=user.id).all()
+    deleted_groups = 0
+    anonymized = 0
+    media_urls: set[str] = set()
+    for m in members:
+        group = db.get(Group, m.group_id)
+        if not group:
+            db.delete(m)
+            continue
+        others = [x for x in db.query(Member).filter(Member.group_id == group.id, Member.id != m.id).all() if not (x.user_id is None and x.nickname == '已注销用户')]
+        if not others:
+            # 只有本人参与的小组：整组内容一并删除
+            for a in db.query(Archive).filter_by(group_id=group.id).all():
+                db.delete(a)
+            for mm in db.query(Moment).filter_by(group_id=group.id).all():
+                if mm.media_url:
+                    media_urls.add(mm.media_url)
+                db.delete(mm)
+            for gm in db.query(Member).filter_by(group_id=group.id).all():
+                db.delete(gm)
+            db.delete(group)
+            deleted_groups += 1
+        else:
+            # 还有其他成员：小组保留，组长转交，本人身份匿名化
+            if group.owner_member_id == m.id:
+                group.owner_member_id = min(others, key=lambda x: x.id).id
+            m.user_id = None
+            m.nickname = '已注销用户'
+            m.avatar = None
+            m.recovery_hash = None
+            anonymized += 1
+    db.query(AuthSession).filter_by(user_id=user.id).delete()
+    db.delete(user)
+    db.commit()
+    for url in media_urls:
+        try:
+            p = UPLOADS / os.path.basename(url)
+            if p.exists():
+                p.unlink()
+        except OSError:
+            pass
+    return {'ok': True, 'deleted_groups': deleted_groups, 'anonymized_members': anonymized}
+
+
 @app.get('/api/groups/{group_id}/archives')
 def list_archives(group_id: int, db: DatabaseSession, include_deleted: bool=False):
     q=db.query(Archive).filter_by(group_id=group_id)
@@ -434,6 +489,56 @@ def add_member(group_id: int, payload: MemberCreate, db: DatabaseSession, author
     code=secrets.token_hex(12).upper()
     m=Member(group_id=group_id,nickname=payload.nickname,recovery_hash=hashlib.sha256(code.encode()).hexdigest()); db.add(m); db.commit(); db.refresh(m)
     return {'id':m.id,'nickname':m.nickname,'avatar':m.avatar,'recovery_code':code}
+@app.post('/api/groups/{group_id}/leave')
+def leave_group(group_id: int, db: DatabaseSession, authorization: str | None = Header(None)):
+    user = auth_user(db, authorization)
+    if not user:
+        raise HTTPException(401, '请先登录')
+    g = db.get(Group, group_id)
+    if not g:
+        raise HTTPException(404, '小组不存在')
+    members = db.query(Member).filter_by(group_id=group_id, user_id=user.id).all()
+    if not members:
+        raise HTTPException(404, '你不在这个小组中')
+    if any(g.owner_member_id == m.id for m in members):
+        raise HTTPException(403, '组长不能退出小组')
+    for m in members:
+        db.delete(m)
+    db.commit()
+    return {'ok': True, 'group_id': group_id}
+
+@app.post('/api/video/to-mp4')
+async def video_to_mp4(db: DatabaseSession, authorization: str | None = Header(None), file: UploadFile = File(...)):
+    user = auth_user(db, authorization)
+    if not user:
+        raise HTTPException(401, '请先登录')
+    data = await file.read()
+    if not data:
+        raise HTTPException(400, '视频为空')
+    if len(data) > 100 * 1024 * 1024:
+        raise HTTPException(413, '视频文件过大')
+    if (file.content_type or '').split(';')[0].lower() == 'video/mp4' or (file.filename or '').lower().endswith('.mp4'):
+        return Response(content=data, media_type='video/mp4', headers={'Cache-Control': 'no-store'})
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / 'input.webm'
+        dst = Path(td) / 'output.mp4'
+        src.write_bytes(data)
+        try:
+            proc = await asyncio.to_thread(
+                subprocess.run,
+                ['ffmpeg', '-y', '-i', str(src), '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28',
+                 '-pix_fmt', 'yuv420p', '-an', '-threads', '2', '-movflags', '+faststart', str(dst)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180,
+            )
+        except FileNotFoundError:
+            raise HTTPException(503, '服务器缺少视频转换组件，请稍后重试')
+        except subprocess.TimeoutExpired:
+            raise HTTPException(504, '视频转换超时，请稍后重试')
+        if proc.returncode != 0 or not dst.exists() or dst.stat().st_size == 0:
+            raise HTTPException(500, '视频转换失败，请稍后重试')
+        out = dst.read_bytes()
+    return Response(content=out, media_type='video/mp4', headers={'Cache-Control': 'no-store'})
+
 @app.delete('/api/members/{member_id}')
 def remove_member(member_id: int, requester_id: int, db: DatabaseSession):
     m=db.get(Member, member_id)

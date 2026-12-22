@@ -75,7 +75,13 @@ export const TEMPLATE_STYLES: TemplateStyle[] = [
     name: '美式复古杂志',
     desc: '焦糖正红宝蓝 · 泛黄做旧 · 多层剪贴',
     image: ASSET + 'template-american-retro.jpg',
-    slots: DEFAULT_SLOTS,
+    // 与 tools/make_american_retro_template.py 中 photos 坐标一致
+    slots: [
+      { x: 224, y: 420, w: 350, h: 410, angle: -14, shape: 'torn' },
+      { x: 676, y: 405, w: 390, h: 290, angle: 11, shape: 'polaroid' },
+      { x: 250, y: 995, w: 362, h: 385, angle: 9, shape: 'rounded' },
+      { x: 668, y: 990, w: 352, h: 415, angle: -12, shape: 'frame' },
+    ],
   },
   {
     id: 'macaron',
@@ -135,7 +141,13 @@ export const TEMPLATE_STYLES: TemplateStyle[] = [
     name: '旅行复古手账',
     desc: '牛皮纸暖咖 · 机票地图 · 旅途碎片',
     image: ASSET + 'template-travel-journal.jpg',
-    slots: DEFAULT_SLOTS,
+    // 与 tools/make_travel_template.py 中 photos 坐标一致
+    slots: [
+      { x: 226, y: 430, w: 340, h: 398, angle: -13, shape: 'torn' },
+      { x: 668, y: 415, w: 372, h: 272, angle: 10, shape: 'polaroid' },
+      { x: 248, y: 965, w: 355, h: 372, angle: 8, shape: 'rounded' },
+      { x: 676, y: 975, w: 345, h: 398, angle: -12, shape: 'frame' },
+    ],
   },
   {
     id: 'forest-green',
@@ -144,10 +156,10 @@ export const TEMPLATE_STYLES: TemplateStyle[] = [
     image: ASSET + 'template-forest-green.jpg',
     // 与 tools/make_collage_template.py 中 photos 列表一致
     slots: [
-      { x: 228, y: 555, w: 345, h: 410, angle: -16, shape: 'torn' },
-      { x: 672, y: 520, w: 380, h: 280, angle: 14, shape: 'polaroid' },
-      { x: 245, y: 910, w: 365, h: 385, angle: 10, shape: 'rounded' },
-      { x: 668, y: 905, w: 350, h: 415, angle: -16, shape: 'frame' },
+      { x: 228, y: 322, w: 345, h: 410, angle: -16, shape: 'torn' },
+      { x: 672, y: 340, w: 380, h: 280, angle: 14, shape: 'polaroid' },
+      { x: 224, y: 888, w: 360, h: 380, angle: 12, shape: 'rounded' },
+      { x: 665, y: 872, w: 350, h: 410, angle: -16, shape: 'frame' },
     ],
   },
   {

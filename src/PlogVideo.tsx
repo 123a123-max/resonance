@@ -11,6 +11,7 @@ import {
   type PlogResult,
   type PlogTask,
 } from './plogRender';
+import { convertToMp4 } from './videoConvert';
 
 type Props = {
   groups: PlogGroup[];
@@ -86,6 +87,7 @@ export function PlogVideo({ groups, date, onClose, onSaved }: Props) {
   const [error, setError] = useState('');
   const [result, setResult] = useState<PlogResult | null>(null);
   const [resultUrl, setResultUrl] = useState('');
+  const [converting, setConverting] = useState(false);
   const taskRef = useRef<PlogTask | null>(null);
 
   // 补齐视频时长（用于截取滑块）
@@ -139,6 +141,7 @@ export function PlogVideo({ groups, date, onClose, onSaved }: Props) {
     }
     setError('');
     setResult(null);
+    setConverting(false);
     if (resultUrl) {
       URL.revokeObjectURL(resultUrl);
       setResultUrl('');
@@ -156,8 +159,21 @@ export function PlogVideo({ groups, date, onClose, onSaved }: Props) {
     taskRef.current = task;
     try {
       const out = await task.promise;
-      setResult(out);
-      setResultUrl(URL.createObjectURL(out.blob));
+      let finalOut = out;
+      if (out.ext !== 'mp4' || out.mime.split(';')[0].toLowerCase() !== 'video/mp4') {
+        setConverting(true);
+        setProgress(0);
+        try {
+          const mp4 = await convertToMp4(out.blob, (ratio) => setProgress(ratio));
+          finalOut = { ...out, blob: mp4, mime: 'video/mp4', ext: 'mp4' };
+        } catch (err) {
+          throw new Error('MP4 转换失败：' + (err instanceof Error ? err.message : '请稍后重试'));
+        } finally {
+          setConverting(false);
+        }
+      }
+      setResult(finalOut);
+      setResultUrl(URL.createObjectURL(finalOut.blob));
       setProgress(1);
       setStatus('done');
       onSaved?.();
@@ -173,7 +189,7 @@ export function PlogVideo({ groups, date, onClose, onSaved }: Props) {
     }
   };
 
-  const fileName = `resonance-${date}.${result?.ext || 'webm'}`;
+  const fileName = `resonance-${date}.${result?.ext || 'mp4'}`;
 
   return (
     <div className="sheet open">
@@ -185,7 +201,7 @@ export function PlogVideo({ groups, date, onClose, onSaved }: Props) {
 
         <p className="notice">
           黑色背景、竖向画幅（高为长边），每人一个格子；图片每 2 秒切换，视频可截取其中 2 秒。共 {usable.length} 人，
-          预计时长 {total} 秒，导出无声。生成时请停留在本页面，不要切到其他窗口或锁屏。
+          预计时长 {total} 秒，导出无声 MP4（不支持直录 MP4 的浏览器会自动上传转换）。生成时请停留在本页面，不要切到其他窗口或锁屏。
         </p>
 
         {/* 素材与截取 */}
@@ -306,7 +322,7 @@ export function PlogVideo({ groups, date, onClose, onSaved }: Props) {
         {status === 'recording' && (
           <div className="plogv-progress">
             <div className="plogv-bar" style={{ width: `${Math.round(progress * 100)}%` }} />
-            <span className="muted">正在生成… {Math.round(progress * 100)}%（实时录制，请勿切换页面）</span>
+            <span className="muted">{converting ? `正在转换为 MP4… ${Math.round(progress * 100)}%（上传到本服务转换，请稍候）` : `正在生成… ${Math.round(progress * 100)}%（实时录制，请勿切换页面）`}</span>
           </div>
         )}
 

@@ -145,3 +145,7 @@ img, video, canvas { max-width: 100%; }
 .diary-canvas-loading { padding: 36px 12px; text-align: center; color: #8a8477; font-size: 13px; }
 
 .archive-export-row { display: flex; justify-content: center; margin: 12px 0 4px; }
+
+.app-footer .danger-link { border: 0; background: none; color: #b64c3e; font-size: 12px; cursor: pointer; padding: 4px 2px; text-decoration: underline; text-underline-offset: 2px; }
+.btn.btn-danger { background: #c63c2f; border-color: #c63c2f; color: #fff !important; }
+.btn.btn-danger:disabled { opacity: .5; }

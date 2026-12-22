@@ -67,9 +67,18 @@ function imageFromUrl(src: string, timeoutMs: number): Promise<HTMLImageElement 
   });
 }
 
-async function loadImage(src: string): Promise<HTMLImageElement | null> {
-  if (!src) return null;
-  // 先 fetch 成 blob：同源请求有明确超时和 HTTP 状态，避免 <img> 永久挂起。
+const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
+
+async function loadImageUncached(src: string): Promise<HTMLImageElement | null> {
+  // data/blob/同源图片不会污染画布，直接加载最快；只有跨域图片才需要先 fetch 成 blob。
+  if (/^(data|blob):/.test(src)) return imageFromUrl(src, 12000);
+  let sameOrigin = false;
+  try {
+    sameOrigin = new URL(src, location.href).origin === location.origin;
+  } catch {
+    sameOrigin = true;
+  }
+  if (sameOrigin) return imageFromUrl(src, 12000);
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
@@ -86,6 +95,21 @@ async function loadImage(src: string): Promise<HTMLImageElement | null> {
     // 继续走下面的直接加载兜底
   }
   return imageFromUrl(src, 12000);
+}
+
+async function loadImage(src: string): Promise<HTMLImageElement | null> {
+  if (!src) return null;
+  const cached = imageCache.get(src);
+  if (cached) return cached;
+  const promise = loadImageUncached(src);
+  imageCache.set(src, promise);
+  if (imageCache.size > 40) {
+    const oldest = imageCache.keys().next().value;
+    if (oldest && oldest !== src) imageCache.delete(oldest);
+  }
+  const image = await promise;
+  if (!image) imageCache.delete(src);
+  return image;
 }
 
 function timeLabel(ts: number) {
@@ -401,7 +425,7 @@ export async function renderScrapbookImage(
   ctx.fillStyle = design.time;
   ctx.font = '400 18px "Microsoft YaHei", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText('01 / 01', W - MARGIN, footY + 44);
+  ctx.fillText(date.replace(/-/g, ' / '), W - MARGIN, footY + 44);
   ctx.fillText(`${photos.length} 个珍藏片刻`, W - MARGIN, footY + 82);
   ctx.textAlign = 'left';
 

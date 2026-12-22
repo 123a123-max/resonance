@@ -64,29 +64,60 @@ function rng(seed: number) {
   };
 }
 
+/** 图片加载缓存：同一张模板/照片再次生成时不再重复解码 */
+const imageCache = new Map<string, Promise<HTMLImageElement>>();
+
 /** 加载图片（含 blob URL / dataURL / 同源或可跨域 URL） */
 export function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
+  const cached = imageCache.get(src);
+  if (cached) return cached;
+  const promise = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('图片加载失败'));
+    img.onerror = () => {
+      imageCache.delete(src);
+      reject(new Error('图片加载失败'));
+    };
     img.src = src;
   });
+  imageCache.set(src, promise);
+  if (imageCache.size > 40) {
+    const oldest = imageCache.keys().next().value;
+    if (oldest && oldest !== src) imageCache.delete(oldest);
+  }
+  return promise;
 }
 
 /** 把 blob URL 转成 dataURL，避免 canvas 被跨域图片污染导致导出失败 */
+const safeDataCache = new Map<string, string>();
+
 export async function toSafeDataURL(src: string): Promise<string> {
-  if (/^data:/.test(src)) return src;
+  // data: / blob: 以及同源图片本来就不会污染画布，无需再下载并转 base64
+  if (/^(data|blob):/.test(src)) return src;
+  try {
+    if (new URL(src, location.href).origin === location.origin) return src;
+  } catch {
+    return src;
+  }
+  const cached = safeDataCache.get(src);
+  if (cached) return cached;
   try {
     const resp = await fetch(src);
     const blob = await resp.blob();
-    return await new Promise<string>((resolve, reject) => {
+    const out = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
       reader.onerror = () => reject(new Error('读取图片失败'));
       reader.readAsDataURL(blob);
     });
+    safeDataCache.set(src, out);
+    if (safeDataCache.size > 40) {
+      const oldest = safeDataCache.keys().next().value;
+      if (oldest) safeDataCache.delete(oldest);
+    }
+    return out;
   } catch {
     // fetch 失败时退回原 URL（同源 blob 一般可直接用）
     return src;
@@ -428,17 +459,19 @@ export async function renderStyleCollage(
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('当前浏览器不支持 Canvas');
 
-  // 1. 底图（模板美术，保持风格一致）
-  const templateSrc = await toSafeDataURL(style.image);
-  const bg = await loadImage(templateSrc);
+  // 1. 底图与照片并行读取：模板/照片缓存命中时几乎瞬时完成
+  const [templateSrc, safeSources] = await Promise.all([
+    toSafeDataURL(style.image),
+    Promise.all(usedPhotos.map((p) => toSafeDataURL(p).catch(() => ''))),
+  ]);
+  const [bg, loaded] = await Promise.all([
+    loadImage(templateSrc),
+    Promise.all(safeSources.map((src) => (src ? loadImage(src).catch(() => null) : null))),
+  ]);
   ctx.drawImage(bg, 0, 0, W, H);
-
-  // 2. 读取照片（单张失败自动跳过，不影响整张拼贴）
-  const safeSources = await Promise.all(usedPhotos.map((p) => toSafeDataURL(p).catch(() => '')));
-  const loaded = await Promise.all(safeSources.map((src) => (src ? loadImage(src).catch(() => null) : null)));
   const imgs = loaded.filter((x): x is HTMLImageElement => !!x);
   if (!imgs.length) throw new Error('照片读取失败，请刷新页面重试');
 
@@ -475,9 +508,15 @@ export async function renderStyleCollage(
   // 4. 少量手绘点缀（位置/数量随种子变化）
   drawDoodles(ctx, style.slots, tint, rand);
 
-  // 5. 导出 JPG（体积更小，手机下载更快）
+  // 5. 导出 JPG：用 toBlob + objectURL，避免大字符串 base64 编码
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((result) => {
+      if (result) resolve(result);
+      else reject(new Error('拼贴导出失败，请重试'));
+    }, 'image/jpeg', 0.92);
+  });
   return {
-    dataURL: canvas.toDataURL('image/jpeg', 0.92),
+    dataURL: URL.createObjectURL(blob),
     used: Math.min(cursor, ordered.length),
     seed: actualSeed,
   };
